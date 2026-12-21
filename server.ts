@@ -14,6 +14,19 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: '2mb' }));
 
+  const allowedOrigin = process.env.ALLOWED_ORIGIN?.trim();
+  if (allowedOrigin) {
+    app.use('/api', (req, res, next) => {
+      res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
+      res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+      if (req.method === 'OPTIONS') {
+        return res.sendStatus(204);
+      }
+      next();
+    });
+  }
+
   const PORT = Number(process.env.PORT) || 3000;
 
   // API endpoint for AI prompt enhancement & multi-engine optimization (generated in Spanish by default)

@@ -26,6 +26,9 @@ import {
   INFOGRAPHIC_CATEGORIES,
 } from './data/presets';
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+const IS_STATIC_MODE = import.meta.env.VITE_STATIC_MODE === 'true' && !API_BASE_URL;
+
 // Ensure clean defaults on fresh install and update stored app version marker
 function ensureVersionSetup() {
   try {
@@ -317,7 +320,10 @@ export default function App() {
     };
 
     try {
-      const res = await fetch('/api/generate-prompt', {
+      if (IS_STATIC_MODE) {
+        throw new Error('Static deployment mode');
+      }
+      const res = await fetch(`${API_BASE_URL}/api/generate-prompt`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -368,7 +374,9 @@ export default function App() {
       setCurrentResult(newResult);
       setHistory(prev => [newResult, ...prev]);
     } catch (err: any) {
-      console.warn('Backend API error or offline mode fallback:', err);
+      if (!IS_STATIC_MODE) {
+        console.warn('Backend API error or offline mode fallback:', err);
+      }
       const fallbackResult: GeneratedPromptResult = {
         id: 'inf-prompt-' + Date.now(),
         timestamp: Date.now(),
@@ -412,7 +420,10 @@ export default function App() {
 
     setIsTranslating(true);
     try {
-      const res = await fetch('/api/translate-prompt', {
+      if (IS_STATIC_MODE) {
+        throw new Error('Static deployment mode');
+      }
+      const res = await fetch(`${API_BASE_URL}/api/translate-prompt`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -438,7 +449,9 @@ export default function App() {
       setCurrentResult(updated);
       setHistory(prev => prev.map(item => item.id === updated.id ? updated : item));
     } catch (err) {
-      console.warn('Translation fallback:', err);
+      if (!IS_STATIC_MODE) {
+        console.warn('Translation fallback:', err);
+      }
       const fallbackEn = buildEnglishFallbackTranslation(currentResult);
       const updated: GeneratedPromptResult = {
         ...currentResult,
