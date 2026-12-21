@@ -1,0 +1,6 @@
+{
+  "name": "InfographicPrompt Studio Pro",
+  "description": "Professional multi-engine infographic prompt generator and brand consistency studio with AI translation and parameter tuning.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+:root {
+  --app-primary: #6366f1;
+  --app-secondary: #ec4899;
+}
+
+.app-gradient-bg {
+  background-image: linear-gradient(135deg, var(--app-primary), var(--app-secondary));
+}
+
+.app-primary-bg {
+  background-color: var(--app-primary);
+}
+
+.app-primary-text {
+  color: var(--app-primary);
+}
+
+.app-primary-border {
+  border-color: var(--app-primary);
+}
