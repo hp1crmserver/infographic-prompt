@@ -19,6 +19,7 @@ interface CustomPresetItem {
   customInstructions?: string;
   sampleElements?: string;
   selectedEngine?: EngineSelection;
+  slideCount?: number;
 }
 
 interface PresetManagerModalProps {
@@ -98,6 +99,7 @@ export const PresetManagerModal: React.FC<PresetManagerModalProps> = ({
       customInstructions: currentFormSettings.customInstructions,
       sampleElements: currentFormSettings.additionalElements,
       selectedEngine: currentFormSettings.selectedEngine,
+      slideCount: currentFormSettings.slideCount,
     };
     persistPresets([item, ...customPresets]);
     setNewPresetName('');
@@ -194,6 +196,10 @@ export const PresetManagerModal: React.FC<PresetManagerModalProps> = ({
             typeof item.selectedEngine === 'string' && validEngines.has(item.selectedEngine)
               ? (item.selectedEngine as EngineSelection)
               : 'all',
+          slideCount:
+            typeof item.slideCount === 'number' && item.slideCount >= 1 && item.slideCount <= 10
+              ? Math.round(item.slideCount)
+              : 1,
         }));
 
       if (normalized.length === 0) {
@@ -333,6 +339,7 @@ export const PresetManagerModal: React.FC<PresetManagerModalProps> = ({
                       {p.brandStyle.aspectRatio ? ` · ${p.brandStyle.aspectRatio}` : ''}
                       {p.category ? ` · ${p.category}` : ''}
                       {p.selectedEngine && p.selectedEngine !== 'all' ? ` · ${p.selectedEngine}` : ''}
+                      {p.slideCount && p.slideCount > 1 ? ` · ${p.slideCount} slides` : ''}
                     </p>
                   </div>
                   <div className="flex items-center space-x-1.5 shrink-0">
@@ -346,6 +353,7 @@ export const PresetManagerModal: React.FC<PresetManagerModalProps> = ({
                           sampleElements: p.sampleElements,
                           customInstructions: p.customInstructions,
                           selectedEngine: p.selectedEngine,
+                          slideCount: p.slideCount || 1,
                           isCustomPreset: true,
                         });
                         onClose();

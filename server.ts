@@ -12,7 +12,7 @@ const __dirname = path.dirname(__filename);
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({ limit: '5mb' }));
 
   const allowedOrigin = process.env.ALLOWED_ORIGIN?.trim();
   if (allowedOrigin) {
@@ -41,7 +41,10 @@ async function startServer() {
         additionalElements,
         language,
         customInstructions,
+        slideCount,
       } = req.body;
+
+      const parsedSlideCount = Math.min(10, Math.max(1, Math.round(Number(slideCount) || 1)));
 
       const apiKey = process.env.GEMINI_API_KEY;
       if (!apiKey) {
@@ -74,11 +77,39 @@ async function startServer() {
                 .join(', ')}.`
             : 'Ninguna';
 
-      const promptSystemInstruction = `Eres un director de arte experto en IA, diseñador de visualización de datos e ingeniero maestro de prompts especializado en infografías de alta gama.
-Tu tarea es tomar las variables del usuario (tema, categoría, configuración de marca, personajes/elementos adicionales, firma, red social/icono, relación de aspecto, motor seleccionado e instrucciones) y generar prompts profesionales y altamente optimizados EN ESPAÑOL adaptados para múltiples motores de generación de imágenes IA y una versión universal/genérica.
+      const requestedEnginesList =
+        parsedSlideCount === 1
+          ? ['generic', 'midjourney', 'dalle3', 'flux', 'stableDiffusion', 'imagen3', 'ideogram', 'recraft', 'firefly', 'leonardo', 'playground']
+          : selectedEngine && selectedEngine !== 'all'
+            ? Array.from(new Set(['generic', selectedEngine]))
+            : parsedSlideCount <= 5
+              ? ['generic', 'midjourney', 'dalle3', 'flux', 'stableDiffusion', 'imagen3', 'ideogram', 'recraft', 'firefly', 'leonardo', 'playground']
+              : ['generic', 'midjourney', 'dalle3', 'flux', 'imagen3', 'ideogram'];
 
-REGLA CRÍTICA DE IDIOMA: Todo el texto descriptivo de los prompts, "title", "coreConcept", "negativePrompt" y las secciones de "layoutBlueprint" DEBEN generarse EN ESPAÑOL (manteniendo únicamente las banderas técnicas estándar como --ar, --v 6.1, --style raw, CFG, Steps y códigos hexadecimales).
+      const multiSlideInstruction =
+        parsedSlideCount > 1
+          ? `
+REGLA DE DIVISIÓN EN ${parsedSlideCount} SLIDES:
+Divide de manera lógica, narrativa y progresiva la información del tema en EXACTAMENTE ${parsedSlideCount} slides de infografía consecutivos (tipo carrusel o presentación cohesiva).
+- Cada slide debe tener un enfoque único y secuencial (ej. Slide 1: Portada/Introducción y contexto; slides intermedios: datos, pilares, pasos o comparativas distintas; último slide: síntesis, conclusiones o llamada a la acción).
+- Mantén 100% de coherencia visual entre todos los slides (misma paleta, tipografía, estilo artístico, firma, cuentas de redes sociales e indicador sutil de continuidad "Slide X/${parsedSlideCount}").
+- Devuelve también la clave "slides" como un arreglo de EXACTAMENTE ${parsedSlideCount} objetos, cada uno con:
+  {
+    "slideNumber": 1,
+    "title": "Título del slide 1 en español",
+    "focus": "Resumen corto de la porción de información que cubre este slide",
+    "layoutSections": ["Sección 1", "Sección 2", "Sección 3"],
+    "engines": { ${requestedEnginesList.map((e) => `"${e}": { "prompt": "...", "parameters": "..."${e === 'stableDiffusion' ? ', "negativePrompt": "..."' : ''} }`).join(', ')} }
+  }
+- En la raíz, llena "title", "coreConcept", "engines" (correspondientes al Slide 1) y "layoutBlueprint".`
+          : '';
+
+      const promptSystemInstruction = `Eres un director de arte experto en IA, diseñador de visualización de datos e ingeniero maestro de prompts especializado en infografías de alta gama.
+Tu tarea es tomar las variables del usuario (tema, categoría, configuración de marca, personajes/elementos adicionales, firma, red social/icono, relación de aspecto, motor seleccionado, cantidad de slides e instrucciones) y generar prompts profesionales y altamente optimizados EN ESPAÑOL adaptados para múltiples motores de generación de imágenes IA y una versión universal/genérica.
+
+REGLA CRÍTICA DE IDIOMA: Todo el texto descriptivo de los prompts, "title", "coreConcept", "negativePrompt", "slides" y las secciones de "layoutBlueprint" DEBEN generarse EN ESPAÑOL (manteniendo únicamente las banderas técnicas estándar como --ar, --v 6.1, --style raw, CFG, Steps y códigos hexadecimales).
 Si se proporcionan elementos adicionales/personajes/personas, firma o icono+cuenta de red social, intégralos de forma natural y precisa dentro de cada prompt.
+${multiSlideInstruction}
 
 Asegúrate de devolver un objeto JSON válido que coincida exactamente con esta estructura:
 {
@@ -135,13 +166,14 @@ Asegúrate de devolver un objeto JSON válido que coincida exactamente con esta 
     "sections": ["Encabezado y Resumen", "Métrica Clave 1", "Métrica Clave 2", "Flujo de Proceso", "Pie / Conclusión"],
     "colorPaletteSuggestions": ["Hex Primario", "Hex Secundario", "Hex Acento", "Hex Fondo"],
     "typographyRecommendation": "Sugerencia de combinación tipográfica"
-  }
+  }${parsedSlideCount > 1 ? ',\n  "slides": []' : ''}
 }
 
 Devuelve ÚNICAMENTE el JSON válido. Sin bloques markdown como \`\`\`json, solo la cadena JSON pura.`;
 
       const userMessage = `Tema: ${topic}
 Categoría: ${category || 'General'}
+Cantidad de Slides: ${parsedSlideCount}
 Relación de Aspecto (Ratio): ${activeRatio}
 Motor Principal Seleccionado: ${selectedEngine || 'all'}
 Personajes / Personas / Elementos Visuales Adicionales: ${additionalElements || 'Ninguno'}
@@ -183,7 +215,7 @@ Instrucciones Personalizadas: ${customInstructions || 'Ninguna'}`;
   // API endpoint for manual translation from Spanish to English
   app.post('/api/translate-prompt', async (req, res) => {
     try {
-      const { title, coreConcept, engines } = req.body;
+      const { title, coreConcept, engines, slides } = req.body;
 
       const apiKey = process.env.GEMINI_API_KEY;
       if (!apiKey) {
@@ -191,14 +223,29 @@ Instrucciones Personalizadas: ${customInstructions || 'Ninguna'}`;
       }
 
       const ai = new GoogleGenAI({ apiKey });
+      const hasSlides = Array.isArray(slides) && slides.length > 1;
 
       const translateInstruction = `You are an expert AI image prompt translator and art director.
 Translate the provided infographic prompt package from Spanish into natural, high-precision prompt-engineering English.
 CRITICAL RULES:
-1. Keep the exact JSON keys and engine IDs intact.
+1. Keep the exact JSON keys, slideNumber values, and engine IDs intact.
 2. Preserve all technical flags and parameters verbatim (e.g., --ar, --v 6.1, --style raw, CFG, Steps, Sampler names, Hex codes, brand names, signature text, and social media handles like @account).
-3. Translate "title", "coreConcept", and each engine's "prompt", "parameters" labels, and "negativePrompt" into fluent, idiomatic AI image prompt English.
-4. Return ONLY valid JSON with keys: "title", "coreConcept", "engines". No markdown code fences.`;
+3. Translate "title", "coreConcept", each engine's "prompt", "parameters" labels, and "negativePrompt" into fluent, idiomatic AI image prompt English.${hasSlides ? ' Also translate every item in "slides" ("title", "focus", and each engine entry inside "engines").' : ''}
+4. Return ONLY valid JSON with keys: ${hasSlides ? '"title", "coreConcept", "engines", "slides"' : '"title", "coreConcept", "engines"'}. No markdown code fences.`;
+
+      const payloadToTranslate = hasSlides
+        ? {
+            title,
+            coreConcept,
+            engines,
+            slides: slides.map((s: any) => ({
+              slideNumber: s.slideNumber,
+              title: s.title,
+              focus: s.focus,
+              engines: s.engines,
+            })),
+          }
+        : { title, coreConcept, engines };
 
       const response = await ai.models.generateContent({
         model: 'gemini-2.5-flash',
@@ -207,7 +254,7 @@ CRITICAL RULES:
             role: 'user',
             parts: [
               {
-                text: JSON.stringify({ title, coreConcept, engines }),
+                text: JSON.stringify(payloadToTranslate),
               },
             ],
           },

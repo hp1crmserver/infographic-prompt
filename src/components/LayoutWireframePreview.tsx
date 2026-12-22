@@ -8,6 +8,7 @@ interface LayoutWireframePreviewProps {
   result: GeneratedPromptResult | null;
   darkMode: boolean;
   appColors: AppColorsConfig;
+  activeSlideIndex?: number;
 }
 
 function getCssAspectRatio(ratioStr: string): string {
@@ -23,6 +24,7 @@ export const LayoutWireframePreview: React.FC<LayoutWireframePreviewProps> = ({
   result,
   darkMode,
   appColors,
+  activeSlideIndex = 0,
 }) => {
   if (!result) {
     return (
@@ -37,6 +39,16 @@ export const LayoutWireframePreview: React.FC<LayoutWireframePreviewProps> = ({
   }
 
   const { brandStyle, layoutBlueprint, title, topic, additionalElements } = result;
+  const slides = result.slides && result.slides.length > 1 ? result.slides : null;
+  const safeSlideIdx = slides ? Math.min(slides.length - 1, Math.max(0, activeSlideIndex)) : 0;
+  const activeSlide = slides ? slides[safeSlideIdx] : null;
+  const currentLang: 'es' | 'en' = result.outputLanguage || 'es';
+  const displayTitle = activeSlide
+    ? currentLang === 'en' && activeSlide.translatedTitle
+      ? activeSlide.translatedTitle
+      : activeSlide.title
+    : title || topic;
+
   const activeRatio = result.aspectRatio || brandStyle.aspectRatio || '16:9';
   const ratioMeta = SOCIAL_ASPECT_RATIOS.find(r => r.value === activeRatio);
   const sigFontMeta = SIGNATURE_FONTS.find(f => f.id === brandStyle.signatureFont);
@@ -46,7 +58,10 @@ export const LayoutWireframePreview: React.FC<LayoutWireframePreviewProps> = ({
   const accentColor = brandStyle.colors[2] || '#F59E0B';
   const bgColor = brandStyle.colors[3] || (darkMode ? '#0F172A' : '#F8FAFC');
 
-  const sections = layoutBlueprint?.sections || ['Header & Summary', 'Core Metric 1', 'Core Metric 2', 'Process Flow', 'Footer'];
+  const sections =
+    activeSlide?.layoutSections && activeSlide.layoutSections.length > 0
+      ? activeSlide.layoutSections
+      : layoutBlueprint?.sections || ['Header & Summary', 'Core Metric 1', 'Core Metric 2', 'Process Flow', 'Footer'];
 
   const [wStr, hStr] = activeRatio.split(':');
   const isVertical = parseFloat(wStr) < parseFloat(hStr);
@@ -88,10 +103,17 @@ export const LayoutWireframePreview: React.FC<LayoutWireframePreviewProps> = ({
             {/* Infographic Header */}
             <div className="relative z-10 flex items-center justify-between border-b pb-2.5 border-current/10">
               <div className="min-w-0 pr-2">
-                <span className="text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded inline-block" style={{ backgroundColor: `${primaryColor}22`, color: primaryColor }}>
-                  {brandStyle.brandName || 'INFOGRAPHIC'}
-                </span>
-                <h3 className="font-extrabold text-sm mt-1 line-clamp-1">{title || topic}</h3>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded inline-block" style={{ backgroundColor: `${primaryColor}22`, color: primaryColor }}>
+                    {brandStyle.brandName || 'INFOGRAPHIC'}
+                  </span>
+                  {activeSlide && slides && (
+                    <span className="text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded inline-block text-white" style={{ backgroundColor: secondaryColor }}>
+                      {activeSlide.slideNumber}/{slides.length}
+                    </span>
+                  )}
+                </div>
+                <h3 className="font-extrabold text-sm mt-1 line-clamp-1">{displayTitle}</h3>
               </div>
               <div className="flex items-center space-x-1 shrink-0">
                 <span className="w-2 h-2 rounded-full animate-ping" style={{ backgroundColor: accentColor }} />

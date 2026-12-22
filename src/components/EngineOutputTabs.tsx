@@ -1,5 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { Copy, Check, Code, FileText, Sparkles, Sliders, Languages } from 'lucide-react';
+import {
+  Copy,
+  Check,
+  Code,
+  FileText,
+  Sparkles,
+  Sliders,
+  Languages,
+  Layers,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
 import { GeneratedPromptResult, ImageEngineId, AppColorsConfig } from '../types';
 import { IMAGE_ENGINES } from '../data/presets';
 
@@ -10,6 +21,8 @@ interface EngineOutputTabsProps {
   onTranslateToEnglish: () => void;
   onSetOutputLanguage: (lang: 'es' | 'en') => void;
   isTranslating: boolean;
+  activeSlideIndex: number;
+  setActiveSlideIndex: React.Dispatch<React.SetStateAction<number>>;
 }
 
 export const EngineOutputTabs: React.FC<EngineOutputTabsProps> = ({
@@ -19,6 +32,8 @@ export const EngineOutputTabs: React.FC<EngineOutputTabsProps> = ({
   onTranslateToEnglish,
   onSetOutputLanguage,
   isTranslating,
+  activeSlideIndex,
+  setActiveSlideIndex,
 }) => {
   const [activeTab, setActiveTab] = useState<ImageEngineId>('generic');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -41,21 +56,43 @@ export const EngineOutputTabs: React.FC<EngineOutputTabsProps> = ({
         <Sparkles className="w-12 h-12 mx-auto mb-3 opacity-40 animate-pulse" style={{ color: appColors.primary }} />
         <h3 className="font-semibold text-sm">Multi-Engine Prompt Output</h3>
         <p className="text-xs mt-1">
-          Ingresa el tema de tu infografía, elige tu ratio y motor, y presiona "Generar" para crear los prompts en español (con traducción manual al inglés).
+          Ingresa el tema de tu infografía, elige ratio, motor o número de slides, y presiona "Generar" para crear los prompts en español (con traducción manual al inglés).
         </p>
       </div>
     );
   }
 
   const currentLang: 'es' | 'en' = result.outputLanguage || 'es';
-  const activeEnginesMap =
-    currentLang === 'en' && result.translatedEngines ? result.translatedEngines : result.engines;
-  const activeTitle =
-    currentLang === 'en' && result.translatedTitle ? result.translatedTitle : result.title;
+  const slides = result.slides && result.slides.length > 1 ? result.slides : null;
+  const safeSlideIdx = slides ? Math.min(slides.length - 1, Math.max(0, activeSlideIndex)) : 0;
+  const currentSlide = slides ? slides[safeSlideIdx] : null;
 
-  const availableEngines = IMAGE_ENGINES.filter(e => Boolean(activeEnginesMap[e.id] || result.engines[e.id]));
+  const activeEnginesMap = currentSlide
+    ? currentLang === 'en' && currentSlide.translatedEngines
+      ? currentSlide.translatedEngines
+      : currentSlide.engines
+    : currentLang === 'en' && result.translatedEngines
+      ? result.translatedEngines
+      : result.engines;
+
+  const activeTitle = currentSlide
+    ? currentLang === 'en' && currentSlide.translatedTitle
+      ? currentSlide.translatedTitle
+      : currentSlide.title
+    : currentLang === 'en' && result.translatedTitle
+      ? result.translatedTitle
+      : result.title;
+
+  const activeFocus = currentSlide
+    ? currentLang === 'en' && currentSlide.translatedFocus
+      ? currentSlide.translatedFocus
+      : currentSlide.focus
+    : '';
+
+  const fallbackEnginesSource = currentSlide ? currentSlide.engines : result.engines;
+  const availableEngines = IMAGE_ENGINES.filter(e => Boolean(activeEnginesMap[e.id] || fallbackEnginesSource[e.id]));
   const activeEngineMeta = IMAGE_ENGINES.find(e => e.id === activeTab) || availableEngines[0] || IMAGE_ENGINES[0];
-  const currentEngineData = activeEnginesMap[activeEngineMeta.id] || result.engines[activeEngineMeta.id] || {
+  const currentEngineData = activeEnginesMap[activeEngineMeta.id] || fallbackEnginesSource[activeEngineMeta.id] || {
     prompt: `Infografía sobre ${result.topic}`,
     parameters: `Relación de aspecto: ${result.aspectRatio || result.brandStyle.aspectRatio || '16:9'}`,
   };
@@ -67,15 +104,30 @@ export const EngineOutputTabs: React.FC<EngineOutputTabsProps> = ({
   };
 
   const handleCopyAll = () => {
-    const allText = availableEngines
-      .map((eng) => {
-        const data = activeEnginesMap[eng.id] || result.engines[eng.id];
-        if (!data) return '';
-        return `=== ${eng.name} (${currentLang.toUpperCase()}) ===\nPrompt: ${data.prompt}\nParameters: ${data.parameters}\n${data.negativePrompt ? `Negative: ${data.negativePrompt}\n` : ''}`;
-      })
-      .filter(Boolean)
-      .join('\n\n');
-    navigator.clipboard.writeText(allText);
+    if (slides) {
+      const allSlidesText = slides
+        .map((s) => {
+          const sTitle = currentLang === 'en' && s.translatedTitle ? s.translatedTitle : s.title;
+          const sFocus = currentLang === 'en' && s.translatedFocus ? s.translatedFocus : s.focus;
+          const sEngines = currentLang === 'en' && s.translatedEngines ? s.translatedEngines : s.engines;
+          const data = sEngines[activeEngineMeta.id] || s.engines[activeEngineMeta.id];
+          if (!data) return '';
+          return `=== SLIDE ${s.slideNumber}/${slides.length}: ${sTitle} (${activeEngineMeta.name} - ${currentLang.toUpperCase()}) ===\nEnfoque: ${sFocus}\nPrompt: ${data.prompt}\nParameters: ${data.parameters}\n${data.negativePrompt ? `Negative: ${data.negativePrompt}\n` : ''}`;
+        })
+        .filter(Boolean)
+        .join('\n\n');
+      navigator.clipboard.writeText(allSlidesText);
+    } else {
+      const allText = availableEngines
+        .map((eng) => {
+          const data = activeEnginesMap[eng.id] || result.engines[eng.id];
+          if (!data) return '';
+          return `=== ${eng.name} (${currentLang.toUpperCase()}) ===\nPrompt: ${data.prompt}\nParameters: ${data.parameters}\n${data.negativePrompt ? `Negative: ${data.negativePrompt}\n` : ''}`;
+        })
+        .filter(Boolean)
+        .join('\n\n');
+      navigator.clipboard.writeText(allText);
+    }
     setCopiedKey('all');
     setTimeout(() => setCopiedKey(null), 2000);
   };
@@ -91,23 +143,44 @@ export const EngineOutputTabs: React.FC<EngineOutputTabsProps> = ({
   };
 
   const handleExportTxt = () => {
-    const engineSections = availableEngines
-      .map((eng) => {
-        const data = activeEnginesMap[eng.id] || result.engines[eng.id];
-        if (!data) return '';
-        return `--- ${eng.name.toUpperCase()} ---\nPrompt: ${data.prompt}\n${data.negativePrompt ? `Negative: ${data.negativePrompt}\n` : ''}Params: ${data.parameters}\n`;
-      })
-      .filter(Boolean)
-      .join('\n');
+    let bodyContent = '';
+    if (slides) {
+      bodyContent = slides
+        .map((s) => {
+          const sTitle = currentLang === 'en' && s.translatedTitle ? s.translatedTitle : s.title;
+          const sFocus = currentLang === 'en' && s.translatedFocus ? s.translatedFocus : s.focus;
+          const sEngines = currentLang === 'en' && s.translatedEngines ? s.translatedEngines : s.engines;
+          const engBlock = availableEngines
+            .map((eng) => {
+              const data = sEngines[eng.id] || s.engines[eng.id];
+              if (!data) return '';
+              return `--- ${eng.name.toUpperCase()} ---\nPrompt: ${data.prompt}\n${data.negativePrompt ? `Negative: ${data.negativePrompt}\n` : ''}Params: ${data.parameters}\n`;
+            })
+            .filter(Boolean)
+            .join('\n');
+          return `================ SLIDE ${s.slideNumber} / ${slides.length}: ${sTitle} ================\nEnfoque: ${sFocus}\n\n${engBlock}`;
+        })
+        .join('\n\n');
+    } else {
+      bodyContent = availableEngines
+        .map((eng) => {
+          const data = activeEnginesMap[eng.id] || result.engines[eng.id];
+          if (!data) return '';
+          return `--- ${eng.name.toUpperCase()} ---\nPrompt: ${data.prompt}\n${data.negativePrompt ? `Negative: ${data.negativePrompt}\n` : ''}Params: ${data.parameters}\n`;
+        })
+        .filter(Boolean)
+        .join('\n');
+    }
 
     const textContent = `INFOGRAPHIC PROMPT STUDIO PRO v1.2 EXPORT (${currentLang.toUpperCase()})
-Title: ${activeTitle}
+Title: ${currentLang === 'en' && result.translatedTitle ? result.translatedTitle : result.title}
 Topic: ${result.topic}
 Category: ${result.category || 'General'}
+Slides: ${slides ? slides.length : 1}
 Aspect Ratio: ${result.aspectRatio || result.brandStyle.aspectRatio || 'Auto'}
 Style: ${result.brandStyle.styleName || 'Default'}
 
-${engineSections}`;
+${bodyContent}`;
 
     const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -124,7 +197,76 @@ ${engineSections}`;
     <div className={`rounded-2xl border shadow-xl overflow-hidden ${
       darkMode ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
     }`}>
-      
+
+      {/* Multi-Slide Navigator Bar */}
+      {slides && (
+        <div
+          className={`px-4 py-3 border-b space-y-2.5 ${
+            darkMode ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-100/70 border-slate-200'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Layers className="w-4 h-4" style={{ color: appColors.primary }} />
+              <span className="text-xs font-bold uppercase tracking-wider">
+                Serie de {slides.length} Slides · Prompt {safeSlideIdx + 1} de {slides.length}
+              </span>
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setActiveSlideIndex(prev => Math.max(0, prev - 1))}
+                disabled={safeSlideIdx === 0}
+                aria-label="Slide anterior"
+                className={`p-1.5 rounded-lg border transition-colors cursor-pointer disabled:opacity-40 ${
+                  darkMode ? 'bg-slate-800 border-slate-700 hover:bg-slate-700' : 'bg-white border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSlideIndex(prev => Math.min(slides.length - 1, prev + 1))}
+                disabled={safeSlideIdx >= slides.length - 1}
+                aria-label="Siguiente slide"
+                className={`p-1.5 rounded-lg border transition-colors cursor-pointer disabled:opacity-40 ${
+                  darkMode ? 'bg-slate-800 border-slate-700 hover:bg-slate-700' : 'bg-white border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {slides.map((s, idx) => {
+              const isSelected = idx === safeSlideIdx;
+              return (
+                <button
+                  key={s.slideNumber}
+                  type="button"
+                  onClick={() => setActiveSlideIndex(idx)}
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+                    isSelected
+                      ? 'text-white border-transparent shadow-sm'
+                      : darkMode
+                        ? 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'
+                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                  }`}
+                  style={
+                    isSelected
+                      ? { backgroundImage: `linear-gradient(135deg, ${appColors.primary}, ${appColors.secondary})` }
+                      : undefined
+                  }
+                >
+                  Slide {s.slideNumber}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Top Engine Tabs & Actions */}
       <div className={`p-4 border-b space-y-3 ${
         darkMode ? 'bg-slate-800/40 border-slate-800' : 'bg-slate-50 border-slate-200'
@@ -223,9 +365,10 @@ ${engineSections}`;
               className={`flex items-center space-x-1 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
                 copiedKey === 'all' ? 'bg-emerald-600 text-white border-emerald-500' : darkMode ? 'bg-slate-800 border-slate-700 hover:bg-slate-700' : 'bg-white border-slate-200 hover:bg-slate-100'
               }`}
+              title={slides ? `Copiar los ${slides.length} slides para ${activeEngineMeta.name}` : 'Copiar todos los motores'}
             >
               {copiedKey === 'all' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" style={{ color: appColors.primary }} />}
-              <span>Copy All</span>
+              <span>{slides ? 'Copy All Slides' : 'Copy All'}</span>
             </button>
 
             <button
@@ -255,10 +398,18 @@ ${engineSections}`;
 
       {/* Active Engine Details */}
       <div className="p-6 space-y-5">
-        
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
+
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-1">
+              {currentSlide && slides && (
+                <span
+                  className="text-[10px] font-bold px-2 py-0.5 rounded-full text-white"
+                  style={{ backgroundColor: appColors.secondary }}
+                >
+                  Slide {currentSlide.slideNumber}/{slides.length}
+                </span>
+              )}
               <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${activeEngineMeta.badgeColor}`}>
                 {activeEngineMeta.name}
               </span>
@@ -269,27 +420,37 @@ ${engineSections}`;
               }`}>
                 {currentLang === 'es' ? 'Idioma: Español' : 'Language: English'}
               </span>
-              <span className={`text-xs ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                {activeEngineMeta.description}
-              </span>
             </div>
             <h2 className="text-base font-bold">{activeTitle}</h2>
+            {activeFocus && (
+              <p className={`text-xs mt-1 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                {activeFocus}
+              </p>
+            )}
           </div>
 
           <button
-            onClick={() => handleCopy(currentEngineData.prompt + (activeEngineMeta.id === 'midjourney' && currentEngineData.parameters && !currentEngineData.prompt.includes('--ar') ? ` ${currentEngineData.parameters}` : ''), activeEngineMeta.id)}
+            onClick={() => handleCopy(currentEngineData.prompt + (activeEngineMeta.id === 'midjourney' && currentEngineData.parameters && !currentEngineData.prompt.includes('--ar') ? ` ${currentEngineData.parameters}` : ''), `${activeEngineMeta.id}-${safeSlideIdx}`)}
             className="flex items-center justify-center space-x-1.5 px-4 py-2 rounded-xl text-white text-xs font-semibold shadow-md transition-all shrink-0 cursor-pointer hover:brightness-110"
             style={{ backgroundColor: appColors.primary }}
           >
-            {copiedKey === activeEngineMeta.id ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-            <span>{copiedKey === activeEngineMeta.id ? '¡Copiado!' : 'Copy Prompt'}</span>
+            {copiedKey === `${activeEngineMeta.id}-${safeSlideIdx}` ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+            <span>
+              {copiedKey === `${activeEngineMeta.id}-${safeSlideIdx}`
+                ? '¡Copiado!'
+                : currentSlide
+                  ? `Copy Slide ${currentSlide.slideNumber}`
+                  : 'Copy Prompt'}
+            </span>
           </button>
         </div>
 
         {/* Prompt Box */}
         <div>
           <label className="block text-xs font-semibold uppercase tracking-wider mb-2 flex items-center justify-between">
-            <span>{currentLang === 'es' ? 'Prompt Optimizado (Español)' : 'Optimized Prompt (English)'}</span>
+            <span>
+              {currentLang === 'es' ? 'Prompt Optimizado (Español)' : 'Optimized Prompt (English)'}
+            </span>
             <span className="text-[10px] opacity-60 font-mono">{currentEngineData.prompt.length} characters</span>
           </label>
           <div
@@ -329,7 +490,85 @@ ${engineSections}`;
           )}
         </div>
 
+        {/* Compact Overview of All Slides */}
+        {slides && (
+          <div className={`pt-4 border-t ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
+            <div className="flex items-center justify-between mb-2.5">
+              <span className={`text-xs font-semibold uppercase tracking-wider ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                Resumen de todos los slides ({slides.length})
+              </span>
+              <span className={`text-[11px] ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                Clic para ver o copiar individualmente
+              </span>
+            </div>
+            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+              {slides.map((s, idx) => {
+                const sTitle = currentLang === 'en' && s.translatedTitle ? s.translatedTitle : s.title;
+                const sEngines = currentLang === 'en' && s.translatedEngines ? s.translatedEngines : s.engines;
+                const sData = sEngines[activeEngineMeta.id] || s.engines[activeEngineMeta.id];
+                const isSelected = idx === safeSlideIdx;
+                const copyId = `overview-${s.slideNumber}`;
+                return (
+                  <div
+                    key={s.slideNumber}
+                    onClick={() => setActiveSlideIndex(idx)}
+                    className={`p-2.5 rounded-xl border flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                      isSelected
+                        ? ''
+                        : darkMode
+                          ? 'bg-slate-800/40 border-slate-800 hover:bg-slate-800/80'
+                          : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                    }`}
+                    style={
+                      isSelected
+                        ? { borderColor: appColors.primary, backgroundColor: `${appColors.primary}12` }
+                        : undefined
+                    }
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="text-[10px] font-bold px-1.5 py-0.5 rounded text-white shrink-0"
+                          style={{ backgroundColor: isSelected ? appColors.primary : appColors.secondary }}
+                        >
+                          {s.slideNumber}/{slides.length}
+                        </span>
+                        <span className="text-xs font-semibold truncate">{sTitle}</span>
+                      </div>
+                      {sData?.prompt && (
+                        <p className={`text-[11px] mt-0.5 line-clamp-1 font-mono ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                          {sData.prompt}
+                        </p>
+                      )}
+                    </div>
+                    {sData?.prompt && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleCopy(sData.prompt, copyId);
+                        }}
+                        className={`p-1.5 rounded-lg border shrink-0 transition-colors cursor-pointer ${
+                          copiedKey === copyId
+                            ? 'bg-emerald-600 text-white border-emerald-500'
+                            : darkMode
+                              ? 'bg-slate-900 border-slate-700 text-slate-300 hover:text-white'
+                              : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900'
+                        }`}
+                        title={`Copiar Slide ${s.slideNumber}`}
+                      >
+                        {copiedKey === copyId ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
       </div>
     </div>
   );
 };
+

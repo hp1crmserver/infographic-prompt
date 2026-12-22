@@ -122,9 +122,16 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
-                    {item.category}
-                  </span>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 truncate">
+                      {item.category}
+                    </span>
+                    {((item.slides?.length || item.slideCount || 1) > 1) && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-500/10 text-pink-400 border border-pink-500/20 shrink-0">
+                        {item.slides?.length || item.slideCount} slides
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center space-x-1">
                     <button
                       onClick={(e) => {

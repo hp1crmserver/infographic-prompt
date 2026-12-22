@@ -62,6 +62,17 @@ export interface EnginePromptData {
   negativePrompt?: string;
 }
 
+export interface SlidePromptResult {
+  slideNumber: number;
+  title: string;
+  focus: string;
+  engines: Partial<Record<ImageEngineId, EnginePromptData>>;
+  translatedTitle?: string;
+  translatedFocus?: string;
+  translatedEngines?: Partial<Record<ImageEngineId, EnginePromptData>>;
+  layoutSections?: string[];
+}
+
 export interface GeneratedPromptResult {
   id: string;
   timestamp: number;
@@ -70,6 +81,8 @@ export interface GeneratedPromptResult {
   additionalElements?: string;
   aspectRatio: string;
   selectedEngine: EngineSelection;
+  slideCount?: number;
+  slides?: SlidePromptResult[];
   brandStyle: BrandStyleConfig;
   title: string;
   coreConcept: string;
@@ -94,6 +107,7 @@ export interface FormSettingsSnapshot {
   additionalElements: string;
   aspectRatio: string;
   selectedEngine: EngineSelection;
+  slideCount: number;
 }
 
 export interface PresetSelectionPayload {
@@ -104,6 +118,7 @@ export interface PresetSelectionPayload {
   sampleElements?: string;
   customInstructions?: string;
   selectedEngine?: EngineSelection;
+  slideCount?: number;
   isCustomPreset?: boolean;
 }
 
@@ -117,6 +132,7 @@ export interface PresetTemplate {
   sampleElements?: string;
   customInstructions?: string;
   selectedEngine?: EngineSelection;
+  slideCount?: number;
 }
 
 export interface AspectRatioOption {

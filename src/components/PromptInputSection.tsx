@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, Wand2, Globe, Maximize2, Cpu, Users, Plus, RotateCcw } from 'lucide-react';
+import { Sparkles, Wand2, Globe, Maximize2, Cpu, Users, Plus, RotateCcw, Layers, Minus } from 'lucide-react';
 import { BrandStyleConfig, EngineSelection, AppColorsConfig } from '../types';
 import {
   SOCIAL_ASPECT_RATIOS,
@@ -17,7 +17,8 @@ interface PromptInputSectionProps {
     customInstructions: string,
     aspectRatio: string,
     selectedEngine: EngineSelection,
-    additionalElements: string
+    additionalElements: string,
+    slideCount: number
   ) => void;
   isLoading: boolean;
   brandStyle: BrandStyleConfig;
@@ -36,6 +37,8 @@ interface PromptInputSectionProps {
   setAspectRatio: React.Dispatch<React.SetStateAction<string>>;
   selectedEngine: EngineSelection;
   setSelectedEngine: React.Dispatch<React.SetStateAction<EngineSelection>>;
+  slideCount: number;
+  setSlideCount: React.Dispatch<React.SetStateAction<number>>;
 }
 
 const RATIO_GROUPS = Array.from(new Set(SOCIAL_ASPECT_RATIOS.map(r => r.group)));
@@ -59,6 +62,8 @@ export const PromptInputSection: React.FC<PromptInputSectionProps> = ({
   setAspectRatio,
   selectedEngine,
   setSelectedEngine,
+  slideCount,
+  setSlideCount,
 }) => {
   useEffect(() => {
     setAspectRatio(brandStyle.aspectRatio || '');
@@ -85,6 +90,7 @@ export const PromptInputSection: React.FC<PromptInputSectionProps> = ({
     setAdditionalElements('');
     setAspectRatio('');
     setSelectedEngine('all');
+    setSlideCount(1);
   };
 
   const selectedRatioMeta = SOCIAL_ASPECT_RATIOS.find(r => r.value === aspectRatio);
@@ -99,7 +105,8 @@ export const PromptInputSection: React.FC<PromptInputSectionProps> = ({
       customInstructions.trim(),
       aspectRatio || '16:9',
       selectedEngine,
-      additionalElements.trim()
+      additionalElements.trim(),
+      slideCount
     );
   };
 
@@ -249,12 +256,12 @@ export const PromptInputSection: React.FC<PromptInputSectionProps> = ({
           </div>
         </div>
 
-        {/* Row 2: Aspect Ratio (Social Media Ratios) & Image Engine Selector */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Row 2: Aspect Ratio (Social Media Ratios), Image Engine & Slide Count */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider mb-2 flex items-center gap-1.5">
               <Maximize2 className="w-3.5 h-3.5" style={{ color: appColors.primary }} />
-              <span>Aspect Ratio / Formato Redes Sociales</span>
+              <span>Aspect Ratio / Formato</span>
             </label>
             <select
               value={aspectRatio}
@@ -284,7 +291,7 @@ export const PromptInputSection: React.FC<PromptInputSectionProps> = ({
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider mb-2 flex items-center gap-1.5">
               <Cpu className="w-3.5 h-3.5" style={{ color: appColors.secondary }} />
-              <span>Motor de Generación de Imagen</span>
+              <span>Motor de Generación IA</span>
             </label>
             <select
               value={selectedEngine}
@@ -307,8 +314,57 @@ export const PromptInputSection: React.FC<PromptInputSectionProps> = ({
             </select>
             <p className={`text-[11px] mt-1.5 truncate ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
               {selectedEngine === 'all'
-                ? 'Genera prompts adaptados para todos los 11 motores (incluyendo Genérico).'
+                ? 'Genera prompts adaptados para todos los 11 motores.'
                 : selectedEngineMeta?.description}
+            </p>
+          </div>
+
+          <div className="sm:col-span-2 lg:col-span-1">
+            <label className="block text-xs font-semibold uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5" style={{ color: appColors.primary }} />
+              <span>Dividir en Slides (1–10)</span>
+            </label>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSlideCount(prev => Math.max(1, prev - 1))}
+                disabled={slideCount <= 1}
+                aria-label="Reducir número de slides"
+                className={`p-2.5 rounded-xl border transition-colors cursor-pointer disabled:opacity-40 ${
+                  darkMode ? 'bg-slate-800 border-slate-700 text-white hover:bg-slate-700' : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <Minus className="w-4 h-4" />
+              </button>
+              <select
+                value={slideCount}
+                onChange={(e) => setSlideCount(Number(e.target.value))}
+                className={`flex-1 px-3 py-2.5 rounded-xl text-sm font-semibold text-center border focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
+                  darkMode ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
+                }`}
+              >
+                {Array.from({ length: 10 }, (_, idx) => idx + 1).map((num) => (
+                  <option key={num} value={num}>
+                    {num === 1 ? '1 slide (Infografía única)' : `${num} slides (Carrusel)`}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => setSlideCount(prev => Math.min(10, prev + 1))}
+                disabled={slideCount >= 10}
+                aria-label="Aumentar número de slides"
+                className={`p-2.5 rounded-xl border transition-colors cursor-pointer disabled:opacity-40 ${
+                  darkMode ? 'bg-slate-800 border-slate-700 text-white hover:bg-slate-700' : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
+            <p className={`text-[11px] mt-1.5 truncate ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+              {slideCount === 1
+                ? 'Generará 1 prompt completo para una sola lámina.'
+                : `Generará ${slideCount} prompts separados con estilo coherente.`}
             </p>
           </div>
         </div>
@@ -325,6 +381,11 @@ export const PromptInputSection: React.FC<PromptInputSectionProps> = ({
               <strong style={{ color: appColors.secondary }}>
                 {selectedEngine === 'all' ? 'Todos los Motores' : selectedEngineMeta?.shortName}
               </strong>
+              {slideCount > 1 && (
+                <>
+                  {' '}· <strong style={{ color: appColors.primary }}>{slideCount} slides</strong>
+                </>
+              )}
             </span>
             {brandStyle.signatureText && (
               <span className={`px-2 py-0.5 rounded border text-[11px] ${darkMode ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white'}`}>
@@ -365,9 +426,13 @@ export const PromptInputSection: React.FC<PromptInputSectionProps> = ({
             <>
               <Sparkles className="w-5 h-5 animate-pulse" />
               <span>
-                {selectedEngine === 'all'
-                  ? 'Generate Optimized Multi-Engine Prompts'
-                  : `Generate Optimized Prompt (${selectedEngineMeta?.shortName})`}
+                {slideCount > 1
+                  ? selectedEngine === 'all'
+                    ? `Generar ${slideCount} Prompts de Slides (Multi-Motor)`
+                    : `Generar ${slideCount} Prompts de Slides (${selectedEngineMeta?.shortName})`
+                  : selectedEngine === 'all'
+                    ? 'Generate Optimized Multi-Engine Prompts'
+                    : `Generate Optimized Prompt (${selectedEngineMeta?.shortName})`}
               </span>
             </>
           )}

@@ -16,6 +16,7 @@ import {
   ImageEngineId,
   EnginePromptData,
   PresetSelectionPayload,
+  SlidePromptResult,
 } from './types';
 import {
   DEFAULT_BRAND_STYLE,
@@ -44,11 +45,88 @@ function ensureVersionSetup() {
 }
 ensureVersionSetup();
 
+interface SlidePlanItem {
+  slideNumber: number;
+  title: string;
+  focus: string;
+  layoutSections: string[];
+}
+
+const SLIDE_STAGES: Array<{ title: string; focus: string; sections: string[] }> = [
+  { title: 'Portada y Panorama General', focus: 'Introducción visual impactante, título principal y contexto clave del tema.', sections: ['Título Principal', 'Contexto / Gancho', 'Resumen Visual'] },
+  { title: 'Problema u Oportunidad', focus: 'Factores clave, desafíos principales o punto de partida que justifican el tema.', sections: ['Situación Actual', 'Reto Clave', 'Impacto'] },
+  { title: 'Datos y Métricas Principales', focus: 'Indicadores, porcentajes, tendencias y cifras destacadas en tarjetas visuales.', sections: ['KPI Destacado 1', 'KPI Destacado 2', 'Comparativa'] },
+  { title: 'Pilares o Ejes Fundamentales', focus: 'Desglose estructurado de los componentes o conceptos centrales.', sections: ['Pilar 1', 'Pilar 2', 'Pilar 3'] },
+  { title: 'Proceso Paso a Paso', focus: 'Secuencia lógica o línea de tiempo con etapas claras y conectores.', sections: ['Paso 1', 'Paso 2', 'Paso 3'] },
+  { title: 'Comparativa o Matriz Clave', focus: 'Contrastes, ventajas vs. retos o evolución antes y después.', sections: ['Opción A / Antes', 'Opción B / Después', 'Clave Diferencial'] },
+  { title: 'Casos de Uso y Ejemplos', focus: 'Aplicaciones prácticas y escenarios reales de implementación.', sections: ['Ejemplo 1', 'Ejemplo 2', 'Resultado Esperado'] },
+  { title: 'Estrategia y Recomendaciones', focus: 'Buenas prácticas, consejos accionables y errores que evitar.', sections: ['Acción Clave', 'Buena Práctica', 'Evitar'] },
+  { title: 'Proyección y Tendencias', focus: 'Visión futura, oportunidades emergentes y métricas de seguimiento.', sections: ['Tendencia Actual', 'Escenario Futuro', 'Indicador'] },
+  { title: 'Conclusión y Llamada a la Acción', focus: 'Síntesis final, aprendizajes clave y cierre con marca y redes.', sections: ['Resumen Final', 'Aprendizaje Clave', 'Siguiente Paso'] },
+];
+
+function buildSlidePlan(topic: string, count: number): SlidePlanItem[] {
+  const safeCount = Math.min(10, Math.max(1, Math.round(count || 1)));
+  if (safeCount === 1) {
+    return [
+      {
+        slideNumber: 1,
+        title: topic.slice(0, 60),
+        focus: topic,
+        layoutSections: ['Encabezado y Resumen', 'Métrica Clave 1', 'Métrica Clave 2', 'Flujo Paso a Paso', 'Conclusión'],
+      },
+    ];
+  }
+
+  // Split user input cleanly if provided as lines/bullets/sentences
+  const rawChunks = topic
+    .split(/\n+|(?:\s*•\s*)|(?:\s*\d+[.)]\s+)/)
+    .map(s => s.trim())
+    .filter(s => s.length > 3);
+
+  const sentenceChunks =
+    rawChunks.length >= 2
+      ? rawChunks
+      : topic
+          .split(/(?<=[.!?])\s+|;\s+/)
+          .map(s => s.trim())
+          .filter(s => s.length > 5);
+
+  const segments = sentenceChunks.length >= 2 ? sentenceChunks : [];
+
+  return Array.from({ length: safeCount }, (_, idx) => {
+    const stage =
+      idx === 0
+        ? SLIDE_STAGES[0]
+        : idx === safeCount - 1
+          ? SLIDE_STAGES[SLIDE_STAGES.length - 1]
+          : SLIDE_STAGES[1 + ((idx - 1) % (SLIDE_STAGES.length - 2))];
+
+    let chunkText = '';
+    if (segments.length > 0) {
+      const start = Math.floor((idx * segments.length) / safeCount);
+      const end = Math.max(start + 1, Math.floor(((idx + 1) * segments.length) / safeCount));
+      chunkText = segments.slice(start, end).join(' · ');
+    }
+
+    const shortTopic = topic.slice(0, 48).trim();
+    return {
+      slideNumber: idx + 1,
+      title: `Slide ${idx + 1}: ${stage.title}`,
+      focus: chunkText
+        ? `${chunkText} (Contexto general: ${shortTopic}${topic.length > 48 ? '…' : ''})`
+        : `${stage.focus} Enfocado en: ${topic}`,
+      layoutSections: stage.sections,
+    };
+  });
+}
+
 function buildSpanishFallbackEngines(
   topic: string,
   brandStyle: BrandStyleConfig,
   aspectRatio: string,
-  additionalElements: string
+  additionalElements: string,
+  slideCtx?: { slideNumber: number; totalSlides: number; slideTitle: string; slideFocus: string }
 ): Record<ImageEngineId, EnginePromptData> {
   const palette = brandStyle.colors.length > 0 ? brandStyle.colors.join(', ') : 'paleta moderna armónica para infografías';
   const styleDesc = brandStyle.visualStyle || 'infografía vectorial moderna y limpia';
@@ -67,63 +145,73 @@ function buildSpanishFallbackEngines(
             .map((acc) => `${acc.platform} ("${acc.handle}")`)
             .join(', ')}.`
         : '';
-  const extraContext = `${elementsPart}${signaturePart}${socialPart}`;
+  const slideContinuity =
+    slideCtx && slideCtx.totalSlides > 1
+      ? ` Indicador discreto de serie "Slide ${slideCtx.slideNumber}/${slideCtx.totalSlides}" manteniendo exacta coherencia visual, retícula y estilo con el resto de la presentación.`
+      : '';
+  const subjectText =
+    slideCtx && slideCtx.totalSlides > 1
+      ? `${slideCtx.slideTitle} — ${slideCtx.slideFocus}`
+      : topic;
+  const extraContext = `${slideContinuity}${elementsPart}${signaturePart}${socialPart}`;
 
   return {
     generic: {
-      prompt: `Infografía profesional limpia sobre ${topic}. Estilo visual: ${styleDesc}. Paleta de colores: ${palette}. Tipografía: ${typoDesc}. Jerarquía estructurada, iconos visuales claros, espacios en blanco equilibrados, tono ${toneDesc}, composición ${aspectRatio}.${extraContext}`,
-      parameters: `Relación de aspecto: ${aspectRatio}, Alta Resolución, Composición Vectorial Limpia`,
+      prompt: `Infografía profesional limpia sobre ${subjectText}. Estilo visual: ${styleDesc}. Paleta de colores: ${palette}. Tipografía: ${typoDesc}. Jerarquía estructurada, iconos visuales claros, espacios en blanco equilibrados, tono ${toneDesc}, composición ${aspectRatio}.${extraContext}`,
+      parameters: `Relación de aspecto: ${aspectRatio}, Alta Resolución, Composición Vectorial Limpia${slideCtx && slideCtx.totalSlides > 1 ? `, Slide ${slideCtx.slideNumber}/${slideCtx.totalSlides}` : ''}`,
     },
     midjourney: {
-      prompt: `Infografía profesional de alta gama sobre ${topic}, estilo visual: ${styleDesc}, paleta de colores: ${palette}, tipografía: ${typoDesc}, maquetación corporativa limpia, visualización de datos en alta resolución${extraContext} --ar ${aspectRatio} --v 6.1 --style raw`,
+      prompt: `Infografía profesional de alta gama sobre ${subjectText}, estilo visual: ${styleDesc}, paleta de colores: ${palette}, tipografía: ${typoDesc}, maquetación corporativa limpia, visualización de datos en alta resolución${extraContext} --ar ${aspectRatio} --v 6.1 --style raw`,
       parameters: `--ar ${aspectRatio} --v 6.1 --style raw --stylize 250`,
     },
     dalle3: {
-      prompt: `Diseño de infografía vectorial detallado y limpio explicando ${topic} en formato ${aspectRatio}. Con estilo ${styleDesc} y esquema de colores [${palette}]. Tipografía clara (${typoDesc}), secciones bien estructuradas, diseño profesional sin texto desordenado.${extraContext}`,
+      prompt: `Diseño de infografía vectorial detallado y limpio explicando ${subjectText} en formato ${aspectRatio}. Con estilo ${styleDesc} y esquema de colores [${palette}]. Tipografía clara (${typoDesc}), secciones bien estructuradas, diseño profesional sin texto desordenado.${extraContext}`,
       parameters: `Relación de aspecto: ${aspectRatio}, Calidad: HD`,
     },
     flux: {
-      prompt: `Infografía editorial nítida ilustrando ${topic} en formato ${aspectRatio}. ${styleDesc}, encabezados legibles usando ${typoDesc}, colores armónicos ${palette}, diseño gráfico ultra limpio.${extraContext}`,
+      prompt: `Infografía editorial nítida ilustrando ${subjectText} en formato ${aspectRatio}. ${styleDesc}, encabezados legibles usando ${typoDesc}, colores armónicos ${palette}, diseño gráfico ultra limpio.${extraContext}`,
       parameters: `Relación de aspecto: ${aspectRatio}, Guidance: 3.5, Steps: 28`,
     },
     stableDiffusion: {
-      prompt: `diseño de infografía, ${topic}, ${styleDesc}, paleta de colores ${palette}, ${additionalElements ? `${additionalElements}, ` : ''}arte vectorial, líneas nítidas, presentación profesional, resolución 8k`,
+      prompt: `diseño de infografía, ${subjectText}, ${styleDesc}, paleta de colores ${palette}, ${additionalElements ? `${additionalElements}, ` : ''}arte vectorial, líneas nítidas, presentación profesional, resolución 8k`,
       negativePrompt: 'borroso, texto distorsionado, ilegible, feo, baja calidad, desordenado, amateur',
       parameters: `Relación de aspecto: ${aspectRatio}, Steps: 30, CFG: 7.5, Sampler: DPM++ 2M Karras`,
     },
     imagen3: {
-      prompt: `Infografía profesional estructurada ilustrando ${topic} en relación ${aspectRatio} con estilo ${styleDesc}, colores de marca vibrantes (${palette}), flujo de datos limpio e iconos.${extraContext}`,
+      prompt: `Infografía profesional estructurada ilustrando ${subjectText} en relación ${aspectRatio} con estilo ${styleDesc}, colores de marca vibrantes (${palette}), flujo de datos limpio e iconos.${extraContext}`,
       parameters: `Relación de aspecto: ${aspectRatio}, Alto Detalle`,
     },
     ideogram: {
-      prompt: `Infografía de diseño gráfico sobre "${topic}" con tipografía de título audaz y legible (${typoDesc}), ${styleDesc}, colores de marca ${palette}, secciones estructuradas limpias, encuadre ${aspectRatio}.${extraContext}`,
+      prompt: `Infografía de diseño gráfico sobre "${slideCtx && slideCtx.totalSlides > 1 ? slideCtx.slideTitle : topic}" enfocada en ${slideCtx && slideCtx.totalSlides > 1 ? slideCtx.slideFocus : topic}, con tipografía de título audaz y legible (${typoDesc}), ${styleDesc}, colores de marca ${palette}, secciones estructuradas limpias, encuadre ${aspectRatio}.${extraContext}`,
       parameters: `Relación de aspecto: ${aspectRatio}, Estilo: Design, Magic Prompt: Auto`,
     },
     recraft: {
-      prompt: `Infografía vectorial de marca para ${topic}, iconos minimalistas unificados, formas planas limpias, ${styleDesc}, paleta estricta ${palette}, maquetación ${aspectRatio}.${extraContext}`,
+      prompt: `Infografía vectorial de marca para ${subjectText}, iconos minimalistas unificados, formas planas limpias, ${styleDesc}, paleta estricta ${palette}, maquetación ${aspectRatio}.${extraContext}`,
       parameters: `Relación de aspecto: ${aspectRatio}, Estilo: Vector Illustration`,
     },
     firefly: {
-      prompt: `Infografía vectorial corporativa para ${topic}, diseño comercial limpio, ${styleDesc}, tipografía precisa y paleta (${palette}), proporción ${aspectRatio}.${extraContext}`,
+      prompt: `Infografía vectorial corporativa para ${subjectText}, diseño comercial limpio, ${styleDesc}, tipografía precisa y paleta (${palette}), proporción ${aspectRatio}.${extraContext}`,
       parameters: `Relación de aspecto: ${aspectRatio}, Arte Vectorial, Uso Comercial`,
     },
     leonardo: {
-      prompt: `Infografía gráfica de alto contraste visualizando ${topic}, ${styleDesc}, estructura nítida, ${palette}, iconos UI modernos y limpios, marco ${aspectRatio}.${extraContext}`,
+      prompt: `Infografía gráfica de alto contraste visualizando ${subjectText}, ${styleDesc}, estructura nítida, ${palette}, iconos UI modernos y limpios, marco ${aspectRatio}.${extraContext}`,
       parameters: `Relación de aspecto: ${aspectRatio}, Modelo: Leonardo Phoenix, Contraste: Alto`,
     },
     playground: {
-      prompt: `Infografía de diseño gráfico editorial para ${topic}, jerarquía visual audaz, ${styleDesc}, colores ${palette}, acabado estético nítido, composición ${aspectRatio}.${extraContext}`,
+      prompt: `Infografía de diseño gráfico editorial para ${subjectText}, jerarquía visual audaz, ${styleDesc}, colores ${palette}, acabado estético nítido, composición ${aspectRatio}.${extraContext}`,
       parameters: `Relación de aspecto: ${aspectRatio}, Estética: Graphic Design, CFG: 6`,
     },
   };
 }
 
-function buildEnglishFallbackTranslation(result: GeneratedPromptResult): {
-  title: string;
-  coreConcept: string;
-  engines: Record<ImageEngineId, EnginePromptData>;
-} {
-  const { topic, brandStyle, aspectRatio, additionalElements } = result;
+function buildEnglishEngines(
+  subjectText: string,
+  titleLabel: string,
+  brandStyle: BrandStyleConfig,
+  aspectRatio: string,
+  additionalElements: string | undefined,
+  slideCtx?: { slideNumber: number; totalSlides: number }
+): Record<ImageEngineId, EnginePromptData> {
   const palette = brandStyle.colors.length > 0 ? brandStyle.colors.join(', ') : 'harmonious modern infographic palette';
   const styleDesc = brandStyle.visualStyle || 'Clean modern vector infographic';
   const typoDesc = brandStyle.typography || 'clean modern sans-serif typography';
@@ -141,58 +229,91 @@ function buildEnglishFallbackTranslation(result: GeneratedPromptResult): {
             .map((acc) => `${acc.platform} ("${acc.handle}")`)
             .join(', ')}.`
         : '';
-  const extraContext = `${elementsPart}${signaturePart}${socialPart}`;
+  const slideContinuity =
+    slideCtx && slideCtx.totalSlides > 1
+      ? ` Subtle series indicator "Slide ${slideCtx.slideNumber}/${slideCtx.totalSlides}" keeping identical visual identity, grid, and brand styling across the deck.`
+      : '';
+  const extraContext = `${slideContinuity}${elementsPart}${signaturePart}${socialPart}`;
+
+  return {
+    generic: {
+      prompt: `Clean professional infographic about ${subjectText}. Visual style: ${styleDesc}. Color palette: ${palette}. Typography: ${typoDesc}. Structured hierarchy, clear visual icons, balanced whitespace, ${toneDesc} tone, ${aspectRatio} composition.${extraContext}`,
+      parameters: `Aspect Ratio: ${aspectRatio}, High Resolution, Clean Vector Composition${slideCtx && slideCtx.totalSlides > 1 ? `, Slide ${slideCtx.slideNumber}/${slideCtx.totalSlides}` : ''}`,
+    },
+    midjourney: {
+      prompt: `High-end professional infographic about ${subjectText}, visual style: ${styleDesc}, color palette: ${palette}, typography: ${typoDesc}, clean corporate layout, high resolution data visualization${extraContext} --ar ${aspectRatio} --v 6.1 --style raw`,
+      parameters: `--ar ${aspectRatio} --v 6.1 --style raw --stylize 250`,
+    },
+    dalle3: {
+      prompt: `A detailed, clean vector infographic design explaining ${subjectText} in ${aspectRatio} aspect ratio. Styled as ${styleDesc} with color scheme [${palette}]. Clear typography (${typoDesc}), highly structured sections, professional layout, no messy text.${extraContext}`,
+      parameters: `Aspect Ratio: ${aspectRatio}, Quality: HD`,
+    },
+    flux: {
+      prompt: `Crisp editorial infographic illustrating ${subjectText} formatted in ${aspectRatio}. ${styleDesc}, exact legible section headers using ${typoDesc}, harmonious colors ${palette}, ultra-clean graphic design.${extraContext}`,
+      parameters: `Aspect Ratio: ${aspectRatio}, Guidance: 3.5, Steps: 28`,
+    },
+    stableDiffusion: {
+      prompt: `infographic design, ${subjectText}, ${styleDesc}, color palette ${palette}, ${additionalElements ? `${additionalElements}, ` : ''}vector art, crisp lines, professional presentation, 8k resolution`,
+      negativePrompt: 'blurry, distorted text, gibberish, ugly, low quality, messy, amateur',
+      parameters: `Aspect Ratio: ${aspectRatio}, Steps: 30, CFG: 7.5, Sampler: DPM++ 2M Karras`,
+    },
+    imagen3: {
+      prompt: `Structured professional infographic illustrating ${subjectText} in ${aspectRatio} layout with ${styleDesc} style, vibrant brand colors (${palette}), clean data flow and icons.${extraContext}`,
+      parameters: `Aspect Ratio: ${aspectRatio}, High Detail`,
+    },
+    ideogram: {
+      prompt: `Graphic design infographic about "${titleLabel}" focused on ${subjectText}, bold legible title typography (${typoDesc}), ${styleDesc}, brand colors ${palette}, clean structured sections, ${aspectRatio} framing.${extraContext}`,
+      parameters: `Aspect Ratio: ${aspectRatio}, Style: Design, Magic Prompt: Auto`,
+    },
+    recraft: {
+      prompt: `Vector brand infographic for ${subjectText}, unified minimalist icons, flat clean shapes, ${styleDesc}, strict color palette ${palette}, ${aspectRatio} layout.${extraContext}`,
+      parameters: `Aspect Ratio: ${aspectRatio}, Style: Vector Illustration`,
+    },
+    firefly: {
+      prompt: `Corporate vector infographic for ${subjectText}, clean commercial layout, ${styleDesc}, precise typography and color scheme (${palette}), ${aspectRatio} ratio.${extraContext}`,
+      parameters: `Aspect Ratio: ${aspectRatio}, Vector Art, Commercial License`,
+    },
+    leonardo: {
+      prompt: `High-contrast graphic infographic visualizing ${subjectText}, ${styleDesc}, sharp structure, ${palette}, clean modern UI icons, ${aspectRatio} frame.${extraContext}`,
+      parameters: `Aspect Ratio: ${aspectRatio}, Model: Leonardo Phoenix, Contrast: High`,
+    },
+    playground: {
+      prompt: `Editorial graphic design infographic for ${subjectText}, bold visual hierarchy, ${styleDesc}, colors ${palette}, crisp aesthetic polish, ${aspectRatio} composition.${extraContext}`,
+      parameters: `Aspect Ratio: ${aspectRatio}, Aesthetic: Graphic Design, CFG: 6`,
+    },
+  };
+}
+
+function buildEnglishFallbackTranslation(result: GeneratedPromptResult): {
+  title: string;
+  coreConcept: string;
+  engines: Record<ImageEngineId, EnginePromptData>;
+  slides?: SlidePromptResult[];
+} {
+  const { topic, brandStyle, aspectRatio, additionalElements, slides } = result;
+  const totalSlides = slides?.length || 1;
+  const translatedSlides =
+    slides && slides.length > 1
+      ? slides.map((s) => ({
+          ...s,
+          translatedTitle: s.title,
+          translatedFocus: s.focus,
+          translatedEngines: buildEnglishEngines(
+            `${s.title} — ${s.focus}`,
+            s.title,
+            brandStyle,
+            aspectRatio,
+            additionalElements,
+            { slideNumber: s.slideNumber, totalSlides }
+          ),
+        }))
+      : undefined;
 
   return {
     title: result.title || topic,
     coreConcept: `Professional infographic layout about ${topic}`,
-    engines: {
-      generic: {
-        prompt: `Clean professional infographic about ${topic}. Visual style: ${styleDesc}. Color palette: ${palette}. Typography: ${typoDesc}. Structured hierarchy, clear visual icons, balanced whitespace, ${toneDesc} tone, ${aspectRatio} composition.${extraContext}`,
-        parameters: `Aspect Ratio: ${aspectRatio}, High Resolution, Clean Vector Composition`,
-      },
-      midjourney: {
-        prompt: `High-end professional infographic about ${topic}, visual style: ${styleDesc}, color palette: ${palette}, typography: ${typoDesc}, clean corporate layout, high resolution data visualization${extraContext} --ar ${aspectRatio} --v 6.1 --style raw`,
-        parameters: `--ar ${aspectRatio} --v 6.1 --style raw --stylize 250`,
-      },
-      dalle3: {
-        prompt: `A detailed, clean vector infographic design explaining ${topic} in ${aspectRatio} aspect ratio. Styled as ${styleDesc} with color scheme [${palette}]. Clear typography (${typoDesc}), highly structured sections, professional layout, no messy text.${extraContext}`,
-        parameters: `Aspect Ratio: ${aspectRatio}, Quality: HD`,
-      },
-      flux: {
-        prompt: `Crisp editorial infographic illustrating ${topic} formatted in ${aspectRatio}. ${styleDesc}, exact legible section headers using ${typoDesc}, harmonious colors ${palette}, ultra-clean graphic design.${extraContext}`,
-        parameters: `Aspect Ratio: ${aspectRatio}, Guidance: 3.5, Steps: 28`,
-      },
-      stableDiffusion: {
-        prompt: `infographic design, ${topic}, ${styleDesc}, color palette ${palette}, ${additionalElements ? `${additionalElements}, ` : ''}vector art, crisp lines, professional presentation, 8k resolution`,
-        negativePrompt: 'blurry, distorted text, gibberish, ugly, low quality, messy, amateur',
-        parameters: `Aspect Ratio: ${aspectRatio}, Steps: 30, CFG: 7.5, Sampler: DPM++ 2M Karras`,
-      },
-      imagen3: {
-        prompt: `Structured professional infographic illustrating ${topic} in ${aspectRatio} layout with ${styleDesc} style, vibrant brand colors (${palette}), clean data flow and icons.${extraContext}`,
-        parameters: `Aspect Ratio: ${aspectRatio}, High Detail`,
-      },
-      ideogram: {
-        prompt: `Graphic design infographic about "${topic}" with bold legible title typography (${typoDesc}), ${styleDesc}, brand colors ${palette}, clean structured sections, ${aspectRatio} framing.${extraContext}`,
-        parameters: `Aspect Ratio: ${aspectRatio}, Style: Design, Magic Prompt: Auto`,
-      },
-      recraft: {
-        prompt: `Vector brand infographic for ${topic}, unified minimalist icons, flat clean shapes, ${styleDesc}, strict color palette ${palette}, ${aspectRatio} layout.${extraContext}`,
-        parameters: `Aspect Ratio: ${aspectRatio}, Style: Vector Illustration`,
-      },
-      firefly: {
-        prompt: `Corporate vector infographic for ${topic}, clean commercial layout, ${styleDesc}, precise typography and color scheme (${palette}), ${aspectRatio} ratio.${extraContext}`,
-        parameters: `Aspect Ratio: ${aspectRatio}, Vector Art, Commercial License`,
-      },
-      leonardo: {
-        prompt: `High-contrast graphic infographic visualizing ${topic}, ${styleDesc}, sharp structure, ${palette}, clean modern UI icons, ${aspectRatio} frame.${extraContext}`,
-        parameters: `Aspect Ratio: ${aspectRatio}, Model: Leonardo Phoenix, Contrast: High`,
-      },
-      playground: {
-        prompt: `Editorial graphic design infographic for ${topic}, bold visual hierarchy, ${styleDesc}, colors ${palette}, crisp aesthetic polish, ${aspectRatio} composition.${extraContext}`,
-        parameters: `Aspect Ratio: ${aspectRatio}, Aesthetic: Graphic Design, CFG: 6`,
-      },
-    },
+    engines: buildEnglishEngines(topic, result.title || topic, brandStyle, aspectRatio, additionalElements),
+    slides: translatedSlides,
   };
 }
 
@@ -292,6 +413,8 @@ export default function App() {
   const [additionalElements, setAdditionalElements] = useState('');
   const [aspectRatio, setAspectRatio] = useState(() => brandStyle.aspectRatio || '');
   const [selectedEngine, setSelectedEngine] = useState<EngineSelection>('all');
+  const [slideCount, setSlideCount] = useState<number>(1);
+  const [activeSlideIndex, setActiveSlideIndex] = useState<number>(0);
 
   const [isLoading, setIsLoading] = useState(false);
   const [isTranslating, setIsTranslating] = useState(false);
@@ -309,15 +432,33 @@ export default function App() {
     customInstructions: string,
     aspectRatio: string,
     selectedEngine: EngineSelection,
-    additionalElements: string
+    additionalElements: string,
+    requestedSlideCount: number
   ) => {
+    const safeSlideCount = Math.min(10, Math.max(1, Math.round(requestedSlideCount || 1)));
     setIsLoading(true);
     setErrorMsg(null);
+    setActiveSlideIndex(0);
 
     const activeBrandStyle: BrandStyleConfig = {
       ...brandStyle,
       aspectRatio,
     };
+    const slidePlan = buildSlidePlan(topic, safeSlideCount);
+
+    const buildFallbackSlides = (): SlidePromptResult[] =>
+      slidePlan.map((plan) => ({
+        slideNumber: plan.slideNumber,
+        title: plan.title,
+        focus: plan.focus,
+        layoutSections: plan.layoutSections,
+        engines: buildSpanishFallbackEngines(topic, activeBrandStyle, aspectRatio, additionalElements, {
+          slideNumber: plan.slideNumber,
+          totalSlides: safeSlideCount,
+          slideTitle: plan.title,
+          slideFocus: plan.focus,
+        }),
+      }));
 
     try {
       if (IS_STATIC_MODE) {
@@ -334,6 +475,7 @@ export default function App() {
           additionalElements,
           brandStyle: activeBrandStyle,
           customInstructions,
+          slideCount: safeSlideCount,
           language: 'es'
         })
       });
@@ -345,6 +487,41 @@ export default function App() {
 
       const jsonResult = await res.json();
       const fallbackEngines = buildSpanishFallbackEngines(topic, activeBrandStyle, aspectRatio, additionalElements);
+      const fallbackSlides = buildFallbackSlides();
+
+      const mergedSlides: SlidePromptResult[] | undefined =
+        safeSlideCount > 1
+          ? slidePlan.map((plan, idx) => {
+              const serverSlide = Array.isArray(jsonResult.slides) ? jsonResult.slides[idx] : undefined;
+              const slideTitle = serverSlide?.title || plan.title;
+              const slideFocus = serverSlide?.focus || plan.focus;
+              const slideFallbackEngines = buildSpanishFallbackEngines(
+                topic,
+                activeBrandStyle,
+                aspectRatio,
+                additionalElements,
+                {
+                  slideNumber: plan.slideNumber,
+                  totalSlides: safeSlideCount,
+                  slideTitle,
+                  slideFocus,
+                }
+              );
+              return {
+                slideNumber: plan.slideNumber,
+                title: slideTitle,
+                focus: slideFocus,
+                layoutSections:
+                  Array.isArray(serverSlide?.layoutSections) && serverSlide.layoutSections.length > 0
+                    ? serverSlide.layoutSections
+                    : plan.layoutSections,
+                engines: {
+                  ...slideFallbackEngines,
+                  ...(serverSlide?.engines || {}),
+                },
+              };
+            })
+          : undefined;
 
       const newResult: GeneratedPromptResult = {
         id: 'inf-prompt-' + Date.now(),
@@ -354,20 +531,27 @@ export default function App() {
         additionalElements,
         aspectRatio,
         selectedEngine,
+        slideCount: safeSlideCount,
+        slides: mergedSlides || (safeSlideCount > 1 ? fallbackSlides : undefined),
         brandStyle: activeBrandStyle,
         title: jsonResult.title || topic,
         coreConcept: jsonResult.coreConcept || 'Diseño profesional de infografía',
         engines: {
           ...fallbackEngines,
           ...(jsonResult.engines || {}),
+          ...(mergedSlides?.[0]?.engines || {}),
         },
         outputLanguage: 'es',
         layoutBlueprint: jsonResult.layoutBlueprint || {
-          sections: ['Encabezado y Resumen', 'Métrica Clave 1', 'Métrica Clave 2', 'Flujo de Proceso', 'Conclusión'],
+          sections: slidePlan[0].layoutSections,
           colorPaletteSuggestions: activeBrandStyle.colors,
           typographyRecommendation: activeBrandStyle.typography
         },
-        tags: [category.split(' ')[0], activeBrandStyle.styleName || 'Clean'],
+        tags: [
+          category.split(' ')[0],
+          activeBrandStyle.styleName || 'Clean',
+          ...(safeSlideCount > 1 ? [`${safeSlideCount} slides`] : []),
+        ],
         isFavorite: false
       };
 
@@ -377,6 +561,7 @@ export default function App() {
       if (!IS_STATIC_MODE) {
         console.warn('Backend API error or offline mode fallback:', err);
       }
+      const fallbackSlides = safeSlideCount > 1 ? buildFallbackSlides() : undefined;
       const fallbackResult: GeneratedPromptResult = {
         id: 'inf-prompt-' + Date.now(),
         timestamp: Date.now(),
@@ -385,17 +570,28 @@ export default function App() {
         additionalElements,
         aspectRatio,
         selectedEngine,
+        slideCount: safeSlideCount,
+        slides: fallbackSlides,
         brandStyle: activeBrandStyle,
-        title: topic.slice(0, 50),
-        coreConcept: `Diseño profesional de infografía sobre ${topic}`,
-        engines: buildSpanishFallbackEngines(topic, activeBrandStyle, aspectRatio, additionalElements),
+        title: safeSlideCount > 1 ? `${topic.slice(0, 44)} (${safeSlideCount} slides)` : topic.slice(0, 50),
+        coreConcept:
+          safeSlideCount > 1
+            ? `Serie coherente de ${safeSlideCount} slides de infografía sobre ${topic}`
+            : `Diseño profesional de infografía sobre ${topic}`,
+        engines:
+          fallbackSlides?.[0]?.engines ||
+          buildSpanishFallbackEngines(topic, activeBrandStyle, aspectRatio, additionalElements),
         outputLanguage: 'es',
         layoutBlueprint: {
-          sections: ['Encabezado y Resumen', 'Métrica Clave 1', 'Métrica Clave 2', 'Flujo Paso a Paso', 'Conclusión'],
+          sections: slidePlan[0].layoutSections,
           colorPaletteSuggestions: activeBrandStyle.colors,
           typographyRecommendation: activeBrandStyle.typography
         },
-        tags: [category.split(' ')[0], activeBrandStyle.styleName || 'Clean'],
+        tags: [
+          category.split(' ')[0],
+          activeBrandStyle.styleName || 'Clean',
+          ...(safeSlideCount > 1 ? [`${safeSlideCount} slides`] : []),
+        ],
         isFavorite: false
       };
 
@@ -430,6 +626,7 @@ export default function App() {
           title: currentResult.title,
           coreConcept: currentResult.coreConcept,
           engines: currentResult.engines,
+          slides: currentResult.slides,
         }),
       });
 
@@ -438,12 +635,37 @@ export default function App() {
       }
 
       const translatedJson = await res.json();
+      const mergedTranslatedSlides: SlidePromptResult[] | undefined =
+        currentResult.slides && currentResult.slides.length > 1
+          ? currentResult.slides.map((s, idx) => {
+              const tSlide = Array.isArray(translatedJson.slides) ? translatedJson.slides[idx] : undefined;
+              const fallbackEnSlide = buildEnglishEngines(
+                `${tSlide?.title || s.title} — ${tSlide?.focus || s.focus}`,
+                tSlide?.title || s.title,
+                currentResult.brandStyle,
+                currentResult.aspectRatio,
+                currentResult.additionalElements,
+                { slideNumber: s.slideNumber, totalSlides: currentResult.slides!.length }
+              );
+              return {
+                ...s,
+                translatedTitle: tSlide?.title || s.title,
+                translatedFocus: tSlide?.focus || s.focus,
+                translatedEngines: {
+                  ...fallbackEnSlide,
+                  ...(tSlide?.engines || {}),
+                },
+              };
+            })
+          : currentResult.slides;
+
       const updated: GeneratedPromptResult = {
         ...currentResult,
         outputLanguage: 'en',
         translatedTitle: translatedJson.title || currentResult.title,
         translatedCoreConcept: translatedJson.coreConcept || currentResult.coreConcept,
         translatedEngines: translatedJson.engines || currentResult.engines,
+        slides: mergedTranslatedSlides,
       };
 
       setCurrentResult(updated);
@@ -459,6 +681,7 @@ export default function App() {
         translatedTitle: fallbackEn.title,
         translatedCoreConcept: fallbackEn.coreConcept,
         translatedEngines: fallbackEn.engines,
+        slides: fallbackEn.slides || currentResult.slides,
       };
       setCurrentResult(updated);
       setHistory(prev => prev.map(item => item.id === updated.id ? updated : item));
@@ -500,6 +723,7 @@ export default function App() {
     if (isCustom) {
       setCustomInstructions(('customInstructions' in preset && preset.customInstructions) || '');
       setSelectedEngine(('selectedEngine' in preset && preset.selectedEngine) || 'all');
+      setSlideCount(('slideCount' in preset && typeof preset.slideCount === 'number' && preset.slideCount >= 1) ? preset.slideCount : 1);
     }
   };
 
@@ -573,6 +797,8 @@ export default function App() {
           setAspectRatio={setAspectRatio}
           selectedEngine={selectedEngine}
           setSelectedEngine={setSelectedEngine}
+          slideCount={slideCount}
+          setSlideCount={setSlideCount}
         />
 
         {/* Outputs Grid: Multi-Engine Tabs & Wireframe Preview */}
@@ -587,6 +813,8 @@ export default function App() {
               onTranslateToEnglish={handleTranslateToEnglish}
               onSetOutputLanguage={handleSetOutputLanguage}
               isTranslating={isTranslating}
+              activeSlideIndex={activeSlideIndex}
+              setActiveSlideIndex={setActiveSlideIndex}
             />
           </div>
 
@@ -596,6 +824,7 @@ export default function App() {
               result={currentResult}
               darkMode={darkMode}
               appColors={appColors}
+              activeSlideIndex={activeSlideIndex}
             />
           </div>
 
@@ -625,6 +854,7 @@ export default function App() {
           additionalElements,
           aspectRatio,
           selectedEngine,
+          slideCount,
         }}
         darkMode={darkMode}
         appColors={appColors}
@@ -634,7 +864,10 @@ export default function App() {
         isOpen={isHistoryOpen}
         onClose={() => setIsHistoryOpen(false)}
         history={history}
-        onSelectHistoryItem={(item) => setCurrentResult(item)}
+        onSelectHistoryItem={(item) => {
+          setActiveSlideIndex(0);
+          setCurrentResult(item);
+        }}
         onDeleteHistoryItem={handleDeleteHistoryItem}
         onClearHistory={handleClearHistory}
         onToggleFavorite={handleToggleFavorite}
