@@ -44,7 +44,8 @@ export const PresetManagerModal: React.FC<PresetManagerModalProps> = ({
   const [customPresets, setCustomPresets] = useState<CustomPresetItem[]>(() => {
     try {
       const saved = localStorage.getItem('infographic_custom_presets');
-      return saved ? JSON.parse(saved) : [];
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }

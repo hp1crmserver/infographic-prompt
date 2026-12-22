@@ -329,11 +329,18 @@ export default function App() {
     }
   });
 
-  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() =>
-    window.matchMedia('(prefers-color-scheme: dark)').matches
-  );
+  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() => {
+    try {
+      return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-color-scheme: dark)').matches
+        : false;
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const listener = (e: MediaQueryListEvent) => setSystemPrefersDark(e.matches);
     media.addEventListener('change', listener);
@@ -357,7 +364,11 @@ export default function App() {
   const [appColors, setAppColors] = useState<AppColorsConfig>(() => {
     try {
       const saved = localStorage.getItem('infographic_app_colors');
-      return saved ? JSON.parse(saved) : DEFAULT_APP_COLORS;
+      const parsed = saved ? JSON.parse(saved) : null;
+      if (parsed && typeof parsed.primary === 'string' && typeof parsed.secondary === 'string') {
+        return { primary: parsed.primary, secondary: parsed.secondary };
+      }
+      return DEFAULT_APP_COLORS;
     } catch {
       return DEFAULT_APP_COLORS;
     }
@@ -391,7 +402,8 @@ export default function App() {
   const [history, setHistory] = useState<GeneratedPromptResult[]>(() => {
     try {
       const saved = localStorage.getItem('infographic_prompt_history');
-      return saved ? JSON.parse(saved) : [];
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }

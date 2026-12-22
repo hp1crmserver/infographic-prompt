@@ -23,10 +23,10 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
   onToggleFavorite,
   darkMode,
 }) => {
-  if (!isOpen) return null;
-
   const [searchQuery, setSearchQuery] = useState('');
   const [filterFavorites, setFilterFavorites] = useState(false);
+
+  if (!isOpen) return null;
 
   const filteredHistory = history.filter(item => {
     const matchesSearch = item.topic.toLowerCase().includes(searchQuery.toLowerCase()) ||
