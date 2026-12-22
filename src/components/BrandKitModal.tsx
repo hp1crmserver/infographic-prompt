@@ -12,6 +12,8 @@ import {
   Plus,
   Trash2,
   AlertCircle,
+  Sparkles,
+  RotateCcw,
 } from 'lucide-react';
 import { BrandStyleConfig, AppColorsConfig, SocialPlatformId, SocialAccount } from '../types';
 import {
@@ -41,6 +43,106 @@ const RATIO_GROUPS = Array.from(new Set(SOCIAL_ASPECT_RATIOS.map(r => r.group)))
 const TYPOGRAPHY_GROUPS = Array.from(new Set(TYPOGRAPHY_STYLES.map(t => t.group)));
 const SELECTABLE_SOCIAL_PLATFORMS = SOCIAL_PLATFORMS.filter(p => p.id !== 'none');
 
+interface PalettePresetItem {
+  id: string;
+  name: string;
+  colors: string[];
+  isGenerated?: boolean;
+}
+
+function hslToHex(h: number, s: number, l: number): string {
+  const hue = ((h % 360) + 360) % 360;
+  const sat = Math.max(0, Math.min(100, s)) / 100;
+  const light = Math.max(0, Math.min(100, l)) / 100;
+  const c = (1 - Math.abs(2 * light - 1)) * sat;
+  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+  const m = light - c / 2;
+  let r = 0, g = 0, b = 0;
+  if (hue < 60) [r, g, b] = [c, x, 0];
+  else if (hue < 120) [r, g, b] = [x, c, 0];
+  else if (hue < 180) [r, g, b] = [0, c, x];
+  else if (hue < 240) [r, g, b] = [0, x, c];
+  else if (hue < 300) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+  const toHex = (v: number) => Math.round((v + m) * 255).toString(16).padStart(2, '0').toUpperCase();
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+const HARMONY_MODES: Array<{
+  label: string;
+  build: (baseHue: number) => string[];
+}> = [
+  {
+    label: 'Análoga',
+    build: (h) => [
+      hslToHex(h, 45, 11),
+      hslToHex(h, 80, 56),
+      hslToHex(h + 28, 76, 52),
+      hslToHex(h + 56, 85, 62),
+    ],
+  },
+  {
+    label: 'Complementaria',
+    build: (h) => [
+      hslToHex(h, 38, 12),
+      hslToHex(h, 78, 55),
+      hslToHex(h + 180, 82, 56),
+      hslToHex(h + 150, 72, 62),
+    ],
+  },
+  {
+    label: 'Triádica',
+    build: (h) => [
+      hslToHex(h, 32, 10),
+      hslToHex(h, 80, 56),
+      hslToHex(h + 120, 74, 50),
+      hslToHex(h + 240, 82, 64),
+    ],
+  },
+  {
+    label: 'Editorial Clara',
+    build: (h) => [
+      hslToHex(h, 22, 96),
+      hslToHex(h, 55, 22),
+      hslToHex(h + 24, 65, 48),
+      hslToHex(h + 195, 50, 44),
+    ],
+  },
+  {
+    label: 'Dividida',
+    build: (h) => [
+      hslToHex(h, 40, 11),
+      hslToHex(h, 82, 58),
+      hslToHex(h + 150, 76, 54),
+      hslToHex(h + 210, 84, 62),
+    ],
+  },
+  {
+    label: 'Monocromática',
+    build: (h) => [
+      hslToHex(h, 46, 12),
+      hslToHex(h, 66, 36),
+      hslToHex(h, 78, 56),
+      hslToHex(h, 85, 76),
+    ],
+  },
+];
+
+function generatePaletteVariants(count: number, startIndex: number): PalettePresetItem[] {
+  const seedBase = Math.floor(Math.random() * 360);
+  const stamp = Date.now();
+  return Array.from({ length: count }, (_, idx) => {
+    const mode = HARMONY_MODES[(startIndex + idx) % HARMONY_MODES.length];
+    const hue = (seedBase + idx * 97 + Math.floor(Math.random() * 35)) % 360;
+    return {
+      id: `gen-${stamp}-${startIndex + idx}`,
+      name: `${mode.label} #${startIndex + idx + 1}`,
+      colors: mode.build(hue),
+      isGenerated: true,
+    };
+  });
+}
+
 export const BrandKitModal: React.FC<BrandKitModalProps> = ({
   isOpen,
   onClose,
@@ -54,6 +156,7 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
   const [draftPlatform, setDraftPlatform] = useState<SocialPlatformId>('none');
   const [draftHandle, setDraftHandle] = useState('');
   const [statusFeedback, setStatusFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [generatedPalettes, setGeneratedPalettes] = useState<PalettePresetItem[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen) return null;
@@ -631,31 +734,77 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
 
           {/* Color Palettes */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-2">
-              Color Palette Presets
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {COLOR_PALETTES.map((pal) => (
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-wider">
+                Color Palette Presets ({COLOR_PALETTES.length + generatedPalettes.length})
+              </label>
+              <div className="flex items-center gap-1.5">
+                {generatedPalettes.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setGeneratedPalettes([])}
+                    className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer ${
+                      darkMode
+                        ? 'border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800'
+                        : 'border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                    title="Ocultar variantes generadas"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Limpiar</span>
+                  </button>
+                )}
                 <button
-                  key={pal.id}
                   type="button"
-                  onClick={() => setBrandStyle({ ...brandStyle, colors: pal.colors })}
-                  className={`flex items-center justify-between p-2.5 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
-                    darkMode ? 'border-slate-800 bg-slate-800/50 hover:bg-slate-800' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
-                  }`}
+                  onClick={() => {
+                    const next = generatePaletteVariants(3, generatedPalettes.length);
+                    setGeneratedPalettes((prev) => [...prev, ...next]);
+                  }}
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-white text-[11px] font-semibold transition-all cursor-pointer hover:brightness-110 shadow-xs"
+                  style={{
+                    backgroundImage: `linear-gradient(90deg, ${appColors.primary}, ${appColors.secondary})`,
+                  }}
+                  title="Generar automáticamente 3 nuevas variantes armónicas de color"
                 >
-                  <span className="truncate mr-2">{pal.name}</span>
-                  <div className="flex -space-x-1 shrink-0">
-                    {pal.colors.map((c, idx) => (
-                      <span
-                        key={idx}
-                        className="w-3.5 h-3.5 rounded-full border border-white/20 shadow-xs"
-                        style={{ backgroundColor: c }}
-                      />
-                    ))}
-                  </div>
+                  <Sparkles className="w-3 h-3" />
+                  <span>Generar más paletas</span>
                 </button>
-              ))}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-56 overflow-y-auto pr-1">
+              {[...COLOR_PALETTES, ...generatedPalettes].map((pal) => {
+                const isActive =
+                  brandStyle.colors.length === pal.colors.length &&
+                  pal.colors.every((c, i) => brandStyle.colors[i]?.toLowerCase() === c.toLowerCase());
+                return (
+                  <button
+                    key={pal.id}
+                    type="button"
+                    onClick={() => setBrandStyle({ ...brandStyle, colors: pal.colors })}
+                    className={`flex items-center justify-between p-2.5 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
+                      isActive
+                        ? darkMode
+                          ? 'bg-slate-800 text-white'
+                          : 'bg-white text-slate-900 shadow-xs'
+                        : darkMode
+                          ? 'border-slate-800 bg-slate-800/50 hover:bg-slate-800'
+                          : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+                    }`}
+                    style={isActive ? { borderColor: appColors.primary } : undefined}
+                  >
+                    <span className="truncate mr-2">{pal.name}</span>
+                    <div className="flex -space-x-1 shrink-0">
+                      {pal.colors.map((c, idx) => (
+                        <span
+                          key={idx}
+                          className="w-3.5 h-3.5 rounded-full border border-white/20 shadow-xs"
+                          style={{ backgroundColor: c }}
+                        />
+                      ))}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
 
             {/* Custom Active Colors */}
