@@ -35,10 +35,26 @@ jobs:
 
       - name: Build static site
         env:
-          VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          NODE_ENV: production
+          RAW_PAGES_BASE: ${{ steps.pages.outputs.base_path }}
           VITE_STATIC_MODE: 'true'
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
-        run: npm run build:pages
+        run: |
+          export VITE_BASE_PATH="${RAW_PAGES_BASE%/}/"
+          echo "Building with VITE_BASE_PATH=$VITE_BASE_PATH"
+          npm run build:pages
+
+      - name: Verify static build output
+        run: |
+          ls -la dist dist/assets
+          test -f dist/index.html
+          test -f dist/favicon.svg
+          test -f dist/.nojekyll
+          if grep -q "/src/main.tsx" dist/index.html; then
+            echo "ERROR: dist/index.html still points to /src/main.tsx"
+            exit 1
+          fi
+          cat dist/index.html
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

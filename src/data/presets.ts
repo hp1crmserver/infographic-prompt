@@ -1,6 +1,6 @@
 import { PresetTemplate, BrandStyleConfig, AspectRatioOption, ImageEngineOption, AppColorsConfig, SocialPlatformId, SocialAccount } from '../types';
 
-export const APP_VERSION = 'v1.2';
+export const APP_VERSION = 'v2.0';
 
 export const DEFAULT_APP_COLORS: AppColorsConfig = {
   primary: '#6366F1',   // Indigo

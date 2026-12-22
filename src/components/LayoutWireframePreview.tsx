@@ -53,10 +53,11 @@ export const LayoutWireframePreview: React.FC<LayoutWireframePreviewProps> = ({
   const ratioMeta = SOCIAL_ASPECT_RATIOS.find(r => r.value === activeRatio);
   const sigFontMeta = SIGNATURE_FONTS.find(f => f.id === brandStyle.signatureFont);
 
-  const primaryColor = brandStyle.colors[0] || '#3B82F6';
-  const secondaryColor = brandStyle.colors[1] || '#10B981';
-  const accentColor = brandStyle.colors[2] || '#F59E0B';
-  const bgColor = brandStyle.colors[3] || (darkMode ? '#0F172A' : '#F8FAFC');
+  const safeColors = Array.isArray(brandStyle?.colors) ? brandStyle.colors : [];
+  const primaryColor = safeColors[0] || '#3B82F6';
+  const secondaryColor = safeColors[1] || '#10B981';
+  const accentColor = safeColors[2] || '#F59E0B';
+  const bgColor = safeColors[3] || (darkMode ? '#0F172A' : '#F8FAFC');
 
   const sections =
     activeSlide?.layoutSections && activeSlide.layoutSections.length > 0
@@ -79,7 +80,7 @@ export const LayoutWireframePreview: React.FC<LayoutWireframePreviewProps> = ({
           <span className="font-bold text-xs uppercase tracking-wider">Infographic Layout Blueprint</span>
         </div>
         <div className="flex items-center space-x-1.5">
-          {brandStyle.colors.map((c, idx) => (
+          {safeColors.map((c, idx) => (
             <span key={idx} className="w-3 h-3 rounded-full border border-white/20" style={{ backgroundColor: c }} />
           ))}
         </div>

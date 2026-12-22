@@ -45,7 +45,15 @@ export const PresetManagerModal: React.FC<PresetManagerModalProps> = ({
     try {
       const saved = localStorage.getItem('infographic_custom_presets');
       const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter((item): item is CustomPresetItem => Boolean(item && typeof item === 'object' && item.brandStyle))
+        .map((item) => ({
+          ...item,
+          name: String(item.name || 'Preset'),
+          topic: String(item.topic || ''),
+          brandStyle: normalizeBrandStyle(item.brandStyle),
+        }));
     } catch {
       return [];
     }

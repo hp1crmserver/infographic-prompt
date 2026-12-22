@@ -172,7 +172,7 @@ export const EngineOutputTabs: React.FC<EngineOutputTabsProps> = ({
         .join('\n');
     }
 
-    const textContent = `INFOGRAPHIC PROMPT STUDIO PRO v1.2 EXPORT (${currentLang.toUpperCase()})
+    const textContent = `INFOGRAPHIC PROMPT STUDIO PRO v2.0 EXPORT (${currentLang.toUpperCase()})
 Title: ${currentLang === 'en' && result.translatedTitle ? result.translatedTitle : result.title}
 Topic: ${result.topic}
 Category: ${result.category || 'General'}

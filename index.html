@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
-    <title>InfographicPrompt Studio Pro v1.2 - AI Infographic Prompt & Brand Suite</title>
+    <title>InfographicPrompt Studio Pro v2.0 - AI Infographic Prompt & Brand Suite</title>
     <meta name="description" content="Generate optimized infographic prompts for Midjourney, DALL-E 3, Stable Diffusion, Flux, Imagen, and Firefly with brand consistency." />
     <meta property="og:title" content="InfographicPrompt Studio Pro" />
     <meta property="og:description" content="Generate optimized infographic prompts for Midjourney, DALL-E 3, Stable Diffusion, Flux, Imagen, and Firefly with brand consistency." />
@@ -12,7 +12,62 @@
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
+    <noscript>
+      <div style="padding:24px;font-family:system-ui,sans-serif;text-align:center;">
+        JavaScript es necesario para ejecutar InfographicPrompt Studio Pro v2.0.
+      </div>
+    </noscript>
     <div id="root"></div>
+    <script>
+      (function () {
+        var failed = [];
+        function renderFallback() {
+          var root = document.getElementById('root');
+          if (!root || root.childElementCount > 0) return;
+          var box = document.createElement('div');
+          box.setAttribute('style', 'min-height:100vh;display:flex;align-items:center;justify-content:center;background:#020617;color:#f8fafc;font-family:system-ui,sans-serif;padding:24px;');
+          var card = document.createElement('div');
+          card.setAttribute('style', 'max-width:520px;width:100%;background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:24px;');
+          var h = document.createElement('h1');
+          h.setAttribute('style', 'font-size:18px;font-weight:700;margin:0 0 8px 0;');
+          h.textContent = 'No se pudo iniciar InfographicPrompt Studio Pro v2.0';
+          var p = document.createElement('p');
+          p.setAttribute('style', 'font-size:13px;color:#cbd5e1;line-height:1.5;margin:0 0 12px 0;');
+          p.textContent = 'Si estás en GitHub Pages, verifica en Settings > Pages > Build and deployment > Source que esté seleccionado "GitHub Actions" (no "Deploy from a branch").';
+          card.appendChild(h);
+          card.appendChild(p);
+          if (failed.length > 0) {
+            var info = document.createElement('pre');
+            info.setAttribute('style', 'font-size:11px;color:#fda4af;background:#1e1b24;padding:10px;border-radius:8px;overflow:auto;margin:0 0 12px 0;white-space:pre-wrap;word-break:break-all;');
+            info.textContent = failed.join('\n');
+            card.appendChild(info);
+          }
+          var btn = document.createElement('button');
+          btn.setAttribute('style', 'padding:8px 16px;border-radius:8px;background:#6366f1;color:#fff;border:0;font-weight:600;font-size:13px;cursor:pointer;');
+          btn.textContent = 'Recargar';
+          btn.onclick = function () { location.reload(); };
+          card.appendChild(btn);
+          box.appendChild(card);
+          root.appendChild(box);
+        }
+        window.addEventListener('error', function (e) {
+          if (e && e.target && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK')) {
+            var src = e.target.src || e.target.href || '';
+            if (src) failed.push('No se pudo cargar: ' + src);
+          } else if (e && e.message) {
+            failed.push(String(e.message));
+          }
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) {
+          if (e && e.reason) {
+            failed.push(String(e.reason.message || e.reason));
+          }
+        });
+        window.addEventListener('load', function () {
+          setTimeout(renderFallback, 2500);
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

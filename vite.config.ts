@@ -18,6 +18,10 @@ function resolveBasePath(): string {
 export default defineConfig(() => {
   return {
     base: resolveBasePath(),
+    build: {
+      target: 'es2020',
+      emptyOutDir: true,
+    },
     plugins: [
       react(),
       tailwindcss(),

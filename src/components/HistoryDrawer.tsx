@@ -28,11 +28,14 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
 
   if (!isOpen) return null;
 
+  const q = searchQuery.toLowerCase();
   const filteredHistory = history.filter(item => {
-    const matchesSearch = item.topic.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.category.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesFav = filterFavorites ? item.isFavorite : true;
+    if (!item || typeof item !== 'object') return false;
+    const matchesSearch =
+      (item.topic || '').toLowerCase().includes(q) ||
+      (item.title || '').toLowerCase().includes(q) ||
+      (item.category || '').toLowerCase().includes(q);
+    const matchesFav = filterFavorites ? Boolean(item.isFavorite) : true;
     return matchesSearch && matchesFav;
   });
 
@@ -124,7 +127,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
                 <div className="flex items-center justify-between mb-1">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 truncate">
-                      {item.category}
+                      {item.category || 'General'}
                     </span>
                     {((item.slides?.length || item.slideCount || 1) > 1) && (
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-500/10 text-pink-400 border border-pink-500/20 shrink-0">
@@ -154,7 +157,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                     <span className={`text-[10px] pl-0.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                      {new Date(item.timestamp).toLocaleDateString()}
+                      {item.timestamp ? new Date(item.timestamp).toLocaleDateString() : ''}
                     </span>
                   </div>
                 </div>
@@ -165,7 +168,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
                 </p>
 
                 <div className="mt-3 pt-2.5 border-t border-slate-700/30 flex items-center justify-between">
-                  <span className="text-[11px] font-mono text-indigo-400">{item.brandStyle.styleName}</span>
+                  <span className="text-[11px] font-mono text-indigo-400">{item.brandStyle?.styleName || 'Default'}</span>
                   <button
                     onClick={() => {
                       onSelectHistoryItem(item);
