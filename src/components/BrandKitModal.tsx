@@ -449,13 +449,37 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
 
           {/* Collapsible Visual Art Style Selection (Autocolapsable) */}
           <div>
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <label className="block text-xs font-semibold uppercase tracking-wider">
                 Visual Art Style ({VISUAL_STYLES.length} estilos disponibles)
               </label>
-              <span className={`text-[11px] ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                {isVisualStyleExpanded ? 'Selecciona uno para colapsar' : 'Clic para desplegar estilos'}
-              </span>
+              <div className="flex items-center gap-2">
+                {(brandStyle.styleName || brandStyle.visualStyle) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBrandStyle({
+                        ...brandStyle,
+                        styleName: '',
+                        visualStyle: '',
+                      });
+                      setIsVisualStyleExpanded(false);
+                    }}
+                    className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer ${
+                      darkMode
+                        ? 'border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white'
+                        : 'border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                    }`}
+                    title="Limpiar estilo visual (Nada seleccionado)"
+                  >
+                    <X className="w-3 h-3" />
+                    <span>Nada seleccionado</span>
+                  </button>
+                )}
+                <span className={`text-[11px] ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                  {isVisualStyleExpanded ? 'Selecciona uno para colapsar' : 'Clic para desplegar estilos'}
+                </span>
+              </div>
             </div>
 
             <div className={`rounded-xl border overflow-hidden transition-all ${
@@ -476,11 +500,11 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
                       style={{ backgroundColor: brandStyle.styleName ? appColors.primary : '#94a3b8' }}
                     />
                     <span className="font-semibold text-sm">
-                      {brandStyle.styleName || 'Sin estilo seleccionado (Opcional)'}
+                      {brandStyle.styleName || 'Nada seleccionado (Sin estilo visual)'}
                     </span>
                   </div>
                   <p className={`text-xs mt-0.5 line-clamp-1 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                    {brandStyle.visualStyle || 'Haz clic para desplegar y elegir un estilo visual...'}
+                    {brandStyle.visualStyle || 'Haz clic para desplegar y elegir un estilo visual (opcional)...'}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0 text-xs font-medium" style={{ color: appColors.primary }}>
@@ -489,13 +513,44 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
                 </div>
               </button>
 
-              {/* Expandable Grid of 18 Visual Styles */}
+              {/* Expandable Grid of Visual Styles */}
               {isVisualStyleExpanded && (
                 <div className={`p-3 border-t max-h-72 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5 ${
                   darkMode ? 'border-slate-700/60 bg-slate-900/60' : 'border-slate-200 bg-white'
                 }`}>
+                  {/* Empty / Clear Option */}
+                  <div
+                    onClick={() => {
+                      setBrandStyle({
+                        ...brandStyle,
+                        styleName: '',
+                        visualStyle: '',
+                      });
+                      setIsVisualStyleExpanded(false);
+                    }}
+                    className={`cursor-pointer p-3 rounded-xl border border-dashed transition-all ${
+                      !brandStyle.styleName && !brandStyle.visualStyle
+                        ? ''
+                        : darkMode ? 'border-slate-700 bg-slate-800/30 hover:bg-slate-800/70' : 'border-slate-300 bg-slate-50/70 hover:bg-slate-100'
+                    }`}
+                    style={!brandStyle.styleName && !brandStyle.visualStyle ? {
+                      borderColor: appColors.primary,
+                      backgroundColor: `${appColors.primary}12`,
+                    } : undefined}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-xs sm:text-sm">Nada seleccionado</span>
+                      {!brandStyle.styleName && !brandStyle.visualStyle && (
+                        <Check className="w-4 h-4 shrink-0" style={{ color: appColors.primary }} />
+                      )}
+                    </div>
+                    <p className={`text-[11px] mt-1 line-clamp-2 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                      Limpiar esta variable y dejar el estilo visual libre para el motor IA.
+                    </p>
+                  </div>
+
                   {VISUAL_STYLES.map((style) => {
-                    const isSelected = brandStyle.styleName === style.name || brandStyle.visualStyle.includes(style.name);
+                    const isSelected = brandStyle.styleName === style.name || (Boolean(brandStyle.visualStyle) && brandStyle.visualStyle.includes(style.name));
                     return (
                       <div
                         key={style.id}

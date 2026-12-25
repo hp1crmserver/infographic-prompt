@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, Wand2, Globe, Maximize2, Cpu, Users, Plus, RotateCcw, Layers, Minus } from 'lucide-react';
+import { Sparkles, Wand2, Globe, Maximize2, Cpu, Users, UserX, Plus, RotateCcw, Layers, Minus } from 'lucide-react';
 import { BrandStyleConfig, EngineSelection, AppColorsConfig } from '../types';
 import {
   SOCIAL_ASPECT_RATIOS,
   IMAGE_ENGINES,
   INFOGRAPHIC_CATEGORIES,
   ADDITIONAL_ELEMENT_SUGGESTIONS,
+  NO_PEOPLE_DIRECTIVE,
+  hasNoPeopleDirective,
   getActiveSocialAccounts,
 } from '../data/presets';
 import { SocialIcon } from './SocialIcon';
@@ -72,6 +74,22 @@ export const PromptInputSection: React.FC<PromptInputSectionProps> = ({
   const handleRatioChange = (newRatio: string) => {
     setAspectRatio(newRatio);
     setBrandStyle(prev => ({ ...prev, aspectRatio: newRatio }));
+  };
+
+  const isNoPeopleActive = hasNoPeopleDirective(additionalElements);
+
+  const handleToggleNoPeople = () => {
+    setAdditionalElements(prev => {
+      if (hasNoPeopleDirective(prev)) {
+        return prev
+          .split(',')
+          .map(part => part.trim())
+          .filter(part => part && !hasNoPeopleDirective(part))
+          .join(', ');
+      }
+      const trimmed = prev.trim();
+      return trimmed ? `${NO_PEOPLE_DIRECTIVE}, ${trimmed}` : NO_PEOPLE_DIRECTIVE;
+    });
   };
 
   const handleAppendElement = (chip: string) => {
@@ -222,19 +240,41 @@ export const PromptInputSection: React.FC<PromptInputSectionProps> = ({
 
         {/* Additional Elements: Characters, People, Props */}
         <div>
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <label className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5" style={{ color: appColors.secondary }} />
               <span>Personajes, Personas o Elementos Visuales Adicionales (Opcional)</span>
             </label>
+            <button
+              type="button"
+              onClick={handleToggleNoPeople}
+              aria-pressed={isNoPeopleActive}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-all cursor-pointer ${
+                isNoPeopleActive
+                  ? 'bg-rose-500/15 border-rose-500/50 text-rose-500'
+                  : darkMode
+                    ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white'
+                    : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
+              }`}
+              title="Indicar explícitamente no incluir personas ni figuras humanas en la infografía"
+            >
+              <UserX className="w-3.5 h-3.5" />
+              <span>{isNoPeopleActive ? 'NO PERSONAS activo' : 'NO PERSONAS (Sin figuras humanas)'}</span>
+            </button>
           </div>
           <input
             type="text"
             value={additionalElements}
             onChange={(e) => setAdditionalElements(e.target.value)}
-            placeholder="e.g. Mascota robot 3D señalando métricas, equipo diverso colaborando, laptop flotante..."
+            placeholder="e.g. Sin personas ni figuras humanas, mascota robot 3D señalando métricas, iconos flotantes..."
             className={`w-full px-4 py-2.5 rounded-xl text-sm border focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-              darkMode ? 'bg-slate-800/80 border-slate-700 text-white placeholder-slate-500' : 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400'
+              isNoPeopleActive
+                ? darkMode
+                  ? 'bg-rose-950/20 border-rose-500/40 text-white placeholder-slate-500'
+                  : 'bg-rose-50/40 border-rose-300 text-slate-900 placeholder-slate-400'
+                : darkMode
+                  ? 'bg-slate-800/80 border-slate-700 text-white placeholder-slate-500'
+                  : 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400'
             }`}
           />
           <div className="flex flex-wrap gap-1.5 mt-2">

@@ -104,11 +104,19 @@ Divide de manera lógica, narrativa y progresiva la información del tema en EXA
 - En la raíz, llena "title", "coreConcept", "engines" (correspondientes al Slide 1) y "layoutBlueprint".`
           : '';
 
+      const noPeopleRequested = /sin personas|no personas|sin figuras humanas|no people|no humans|no human figures/i.test(
+        String(additionalElements || '')
+      );
+      const noPeopleInstruction = noPeopleRequested
+        ? `\nREGLA ESTRICTA — NO PERSONAS: El usuario indicó explícitamente NO incluir personas ni figuras humanas. Prohibido incluir rostros, siluetas humanas, personajes o manos en cualquier prompt. Usa únicamente iconos, gráficos, diagramas, objetos y elementos abstractos. Añade "--no people humans faces characters silhouettes" en Midjourney e incluye "personas, figuras humanas, rostros, siluetas humanas, personajes, manos" en "negativePrompt" de Stable Diffusion.`
+        : '';
+
       const promptSystemInstruction = `Eres un director de arte experto en IA, diseñador de visualización de datos e ingeniero maestro de prompts especializado en infografías de alta gama.
 Tu tarea es tomar las variables del usuario (tema, categoría, configuración de marca, personajes/elementos adicionales, firma, red social/icono, relación de aspecto, motor seleccionado, cantidad de slides e instrucciones) y generar prompts profesionales y altamente optimizados EN ESPAÑOL adaptados para múltiples motores de generación de imágenes IA y una versión universal/genérica.
 
-REGLA CRÍTICA DE IDIOMA: Todo el texto descriptivo de los prompts, "title", "coreConcept", "negativePrompt", "slides" y las secciones de "layoutBlueprint" DEBEN generarse EN ESPAÑOL (manteniendo únicamente las banderas técnicas estándar como --ar, --v 6.1, --style raw, CFG, Steps y códigos hexadecimales).
+REGLA CRÍTICA DE IDIOMA: Todo el texto descriptivo de los prompts, "title", "coreConcept", "negativePrompt", "slides" y las secciones de "layoutBlueprint" DEBEN generarse EN ESPAÑOL (manteniendo únicamente las banderas técnicas estándar como --ar, --v 6.1, --style raw, --no, CFG, Steps y códigos hexadecimales).
 Si se proporcionan elementos adicionales/personajes/personas, firma o icono+cuenta de red social, intégralos de forma natural y precisa dentro de cada prompt.
+${noPeopleInstruction}
 ${multiSlideInstruction}
 
 Asegúrate de devolver un objeto JSON válido que coincida exactamente con esta estructura:

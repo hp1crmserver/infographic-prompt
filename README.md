@@ -1,12 +1,17 @@
-# InfographicPrompt Studio Pro v2.0
+# InfographicPrompt Studio Pro v2.1
 
-Generador multi-motor de prompts para infografías con división en N slides (1–10), identidad de marca, múltiples redes sociales, generador automático de paletas de colores armónicas, presets exportables/importables en JSON, historial con borrado individual y vista previa de composición.
+Generador multi-motor de prompts para infografías con división en N slides (1–10), identidad de marca (30 estilos visuales y 31 tipografías), exclusión opcional de figuras humanas (*NO PERSONAS*), múltiples redes sociales, generador automático de paletas de colores armónicas, presets exportables/importables en JSON, historial con borrado individual y vista previa de composición.
 
 ---
 
 ## Historial de Versiones y Changelog
 
-### v2.0 (Versión Vigente)
+### v2.1 (Versión Vigente)
+- **Más Visual Art Styles (30 estilos) + opción "Nada seleccionado"**: Se agregaron 12 nuevos estilos visuales de infografía (*Bento Grid Modern UI*, *Risograph Print Editorial*, *Low-Poly 3D Geometric*, *Duotone Poster*, *Cutaway Cross-Section*, *Neo-Brutalism*, *Japanese Minimalist Zen Grid*, *Line-Art Technical Monograph*, *Vintage Mid-Century Poster*, *Holographic Gradient Mesh*, *Faceted Geometric Mosaic* y *Editorial Collage & Halftone*), junto con un botón y opción directa de **Nada seleccionado** para limpiar la variable.
+- **Más Typography Styles (31 estilos)**: Se ampliaron las 4 categorías con 12 nuevas tipografías (SaaS Tech Sans, Extended Wide, Minimalist Light, Old-Style Literary Serif, Contemporary Editorial Serif, Serif + Mono Data Pairing, Console Terminal Mono, Tabular Analytics Grid, Minimalist HUD, Art Deco Luxury, Industrial Stencil y Risograph/Woodblock Display), todas con vista previa interactiva.
+- **Opción "NO PERSONAS (Sin figuras humanas)"**: Nuevo botón tipo interruptor en *Personajes, Personas o Elementos Visuales Adicionales* que agrega la directiva explícita de exclusión humana y refuerza automáticamente las reglas negativas (`--no people humans faces` en Midjourney y exclusiones de personas/rostros en Stable Diffusion, tanto con Gemini como en modo estático).
+
+### v2.0
 - **Generador Automático de Paletas de Color Armónicas**: Botón *"Generar más paletas"* en Brand & Style para crear al instante nuevas variantes de color (análoga, complementaria, triádica, editorial clara, dividida, monocromática) con resaltado de paleta activa y limpieza opcional.
 - **Robustez y Despliegue Estático Avanzado**: Optimización de compilación (`target: es2020`) para compatibilidad total con navegadores modernos y GitHub Pages, manejo robusto de datos locales (`localStorage`) y diagnóstico automático en pantalla ante errores de carga.
 - **Favicon Dinámico y Favicon SVG**: Soporte de favicon vectorial escalable adaptado a cualquier subruta de hosting.

@@ -1,6 +1,6 @@
 import { PresetTemplate, BrandStyleConfig, AspectRatioOption, ImageEngineOption, AppColorsConfig, SocialPlatformId, SocialAccount } from '../types';
 
-export const APP_VERSION = 'v2.0';
+export const APP_VERSION = 'v2.1';
 
 export const DEFAULT_APP_COLORS: AppColorsConfig = {
   primary: '#6366F1',   // Indigo
@@ -50,22 +50,34 @@ export const TYPOGRAPHY_STYLES: Array<{
   { value: 'Condensed grotesque sans-serif for compact data', label: 'Condensed Grotesque (DIN / Oswald)', group: 'Sans-Serif & Modernas', previewStyle: { fontFamily: '"Arial Narrow", Impact, ui-sans-serif, sans-serif', fontWeight: 700, letterSpacing: '-0.03em', textTransform: 'uppercase' } },
   { value: 'Neo-grotesque Swiss grid typography', label: 'Swiss Grid Neo-Grotesque (Neue Haas / Univers)', group: 'Sans-Serif & Modernas', previewStyle: { fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif', fontWeight: 700, letterSpacing: '-0.015em' } },
   { value: 'Playful rounded organic font', label: 'Playful Rounded Sans (Nunito / Quicksand)', group: 'Sans-Serif & Modernas', previewStyle: { fontFamily: '"Comic Sans MS", "Chalkboard SE", ui-rounded, sans-serif', fontWeight: 600, letterSpacing: '0.02em' } },
+  { value: 'Clean modern geometric-humanist SaaS sans-serif', label: 'Modern SaaS Tech Sans (Plus Jakarta / DM Sans)', group: 'Sans-Serif & Modernas', previewStyle: { fontFamily: 'ui-sans-serif, "Segoe UI", system-ui, sans-serif', fontWeight: 600, letterSpacing: '-0.015em' } },
+  { value: 'Ultra-wide extended futuristic sans-serif headers', label: 'Extended Wide Display Sans (Syne / Eurostile Wide)', group: 'Sans-Serif & Modernas', previewStyle: { fontFamily: '"Arial Black", "Helvetica Neue", sans-serif', fontWeight: 800, letterSpacing: '0.16em', textTransform: 'uppercase' } },
+  { value: 'Minimalist ultra-light geometric sans-serif with wide tracking', label: 'Minimalist Light Sans (Raleway / Thin)', group: 'Sans-Serif & Modernas', previewStyle: { fontFamily: '"Century Gothic", "Helvetica Neue", ui-sans-serif, sans-serif', fontWeight: 300, letterSpacing: '0.14em', textTransform: 'uppercase' } },
   // Editorial & Serif
   { value: 'Editorial serif with elegant numerals', label: 'Editorial Classic Serif (Playfair / Georgia)', group: 'Editorial & Serif', previewStyle: { fontFamily: 'Georgia, "Times New Roman", serif', fontWeight: 700, letterSpacing: '0.01em' } },
   { value: 'Modern transitional serif with crisp serifs', label: 'Transitional Book Serif (Merriweather / Lora)', group: 'Editorial & Serif', previewStyle: { fontFamily: 'Palatino, "Book Antiqua", Georgia, serif', fontWeight: 600 } },
   { value: 'High-fashion luxury Didone serif', label: 'Luxury High-Contrast Serif (Bodoni / Didot)', group: 'Editorial & Serif', previewStyle: { fontFamily: 'Didot, "Bodoni MT", Georgia, serif', fontWeight: 400, letterSpacing: '0.08em', textTransform: 'uppercase' } },
   { value: 'Bold architectural slab serif', label: 'Architectural Slab Serif (Roboto Slab / Rockwell)', group: 'Editorial & Serif', previewStyle: { fontFamily: 'Rockwell, "Courier Bold", Georgia, serif', fontWeight: 800, letterSpacing: '0.01em' } },
   { value: 'Financial tabular serif paired with clean sans', label: 'Financial Newspaper Serif + Sans Pairing', group: 'Editorial & Serif', previewStyle: { fontFamily: '"Times New Roman", Times, serif', fontWeight: 700, fontStyle: 'italic' } },
+  { value: 'Classic literary old-style serif with refined spacing', label: 'Old-Style Literary Serif (Garamond / Caslon)', group: 'Editorial & Serif', previewStyle: { fontFamily: 'Garamond, Baskerville, Georgia, serif', fontWeight: 500, letterSpacing: '0.02em' } },
+  { value: 'Warm contemporary editorial serif for longform insights', label: 'Contemporary Editorial Serif (Source Serif / Charter)', group: 'Editorial & Serif', previewStyle: { fontFamily: 'Charter, "Bitstream Charter", Georgia, serif', fontWeight: 700, letterSpacing: '-0.01em' } },
+  { value: 'Magazine contrast serif headlines paired with monospace metrics', label: 'Editorial Serif + Mono Data Pairing', group: 'Editorial & Serif', previewStyle: { fontFamily: 'Baskerville, Georgia, serif', fontWeight: 700, fontStyle: 'italic', letterSpacing: '0.03em' } },
   // Técnicas & Monospace
   { value: 'Futuristic monospace and tech sans', label: 'Technical Monospace (JetBrains / Space Mono)', group: 'Técnicas & Monospace', previewStyle: { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontWeight: 700, letterSpacing: '-0.02em' } },
   { value: 'Cyberpunk sci-fi angular display typography', label: 'Cyberpunk / Sci-Fi Angular (Orbitron / Eurostile)', group: 'Técnicas & Monospace', previewStyle: { fontFamily: 'ui-monospace, SFMono-Regular, monospace', fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase' } },
   { value: 'Architectural CAD blueprint technical lettering', label: 'Architectural Blueprint Technical Lettering', group: 'Técnicas & Monospace', previewStyle: { fontFamily: 'ui-monospace, "Courier New", monospace', fontWeight: 500, letterSpacing: '0.1em', textTransform: 'uppercase' } },
+  { value: 'Developer terminal console monospace typography', label: 'Console Terminal Mono (Fira Code / IBM Plex Mono)', group: 'Técnicas & Monospace', previewStyle: { fontFamily: '"SFMono-Regular", Consolas, "Liberation Mono", monospace', fontWeight: 600, letterSpacing: '0.02em' } },
+  { value: 'Tabular data grid sans-serif with monospace KPI figures', label: 'Tabular Analytics Grid (Sans + Mono KPI)', group: 'Técnicas & Monospace', previewStyle: { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase' } },
+  { value: 'Minimalist sci-fi HUD technical micro-typography', label: 'Minimalist HUD Interface Typography', group: 'Técnicas & Monospace', previewStyle: { fontFamily: 'ui-monospace, Menlo, monospace', fontWeight: 400, letterSpacing: '0.18em', textTransform: 'uppercase' } },
   // Creativas & Display
   { value: 'Hand-lettered marker and sketchnote lettering', label: 'Hand-Drawn Marker / Sketchnote Lettering', group: 'Creativas & Display', previewStyle: { fontFamily: '"Marker Felt", "Comic Sans MS", cursive', fontWeight: 700, letterSpacing: '0.02em' } },
   { value: 'Artisanal brush script paired with bold sans', label: 'Artisanal Brush Script + Bold Sans Pairing', group: 'Creativas & Display', previewStyle: { fontFamily: '"Brush Script MT", "Snell Roundhand", cursive', fontWeight: 600, fontStyle: 'italic' } },
   { value: 'Bauhaus minimalist geometric display lettering', label: 'Bauhaus Minimalist Geometric Display', group: 'Creativas & Display', previewStyle: { fontFamily: 'Futura, "Century Gothic", sans-serif', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase' } },
   { value: 'Brutalist oversized ultra-heavy display', label: 'Brutalist Heavy Display Typography', group: 'Creativas & Display', previewStyle: { fontFamily: 'Impact, "Arial Black", sans-serif', fontWeight: 900, letterSpacing: '-0.04em', textTransform: 'uppercase' } },
   { value: 'Retro mid-century 70s groovy display', label: 'Retro Mid-Century Display Typography', group: 'Creativas & Display', previewStyle: { fontFamily: 'Cooper, Georgia, serif', fontWeight: 900, fontStyle: 'italic' } },
+  { value: 'Art Deco geometric luxury uppercase lettering', label: 'Art Deco Geometric Luxury Display', group: 'Creativas & Display', previewStyle: { fontFamily: 'Optima, "Century Gothic", serif', fontWeight: 600, letterSpacing: '0.2em', textTransform: 'uppercase' } },
+  { value: 'Industrial stencil poster display lettering', label: 'Industrial Stencil Poster Display', group: 'Creativas & Display', previewStyle: { fontFamily: 'Impact, "Courier New", sans-serif', fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase' } },
+  { value: 'Bold woodblock risograph editorial display lettering', label: 'Risograph / Woodblock Editorial Display', group: 'Creativas & Display', previewStyle: { fontFamily: 'Rockwell, "Arial Black", Georgia, serif', fontWeight: 900, letterSpacing: '-0.02em', textTransform: 'uppercase' } },
 ];
 
 export const SIGNATURE_FONTS: Array<{ id: string; name: string; previewClass: string; styleDesc: string }> = [
@@ -90,6 +102,14 @@ export const SOCIAL_PLATFORMS: Array<{ id: SocialPlatformId; name: string; place
   { id: 'github', name: 'GitHub', placeholder: 'github.com/usuario' },
   { id: 'website', name: 'Sitio Web', placeholder: 'www.tumarca.com' },
 ];
+
+export const NO_PEOPLE_DIRECTIVE =
+  'Sin personas ni figuras humanas (solo iconos, gráficos, objetos y datos)';
+
+export function hasNoPeopleDirective(text?: string): boolean {
+  if (!text) return false;
+  return /sin personas|no personas|sin figuras humanas|no people|no humans|no human figures/i.test(text);
+}
 
 export const ADDITIONAL_ELEMENT_SUGGESTIONS: string[] = [
   'Mascota 3D corporativa',
@@ -410,6 +430,18 @@ export const VISUAL_STYLES = [
   { id: 'pixel-retro', name: 'Pixel Art / 8-Bit Gamified', desc: 'Nostalgic crisp pixel-art icons, RPG progress bars, retro gaming UI containers, and vibrant arcade palettes.' },
   { id: 'chalkboard-edu', name: 'Chalkboard Classroom Illustration', desc: 'Dark slate chalkboard texture with crisp white and pastel chalk drawings, hand-lettered headers, and diagrams.' },
   { id: 'luxury-matte-gold', name: 'Luxury Matte & Metallic Foil', desc: 'Deep obsidian matte surfaces accented with brushed gold/champagne lines, refined editorial elegance.' },
+  { id: 'bento-grid-ui', name: 'Bento Grid Modern UI', desc: 'Clean rounded modular bento cards with crisp micro-borders, balanced whitespace, KPI widgets, and modern product dashboard polish.' },
+  { id: 'risograph-editorial', name: 'Risograph Print Editorial', desc: 'Textured soy-ink print aesthetic with subtle grain, slight color misregistration, duotone halftone dots, and bold magazine geometry.' },
+  { id: 'low-poly-3d', name: 'Low-Poly 3D Geometric', desc: 'Faceted polygonal 3D shapes with crisp triangular shading, clean isometric depth, and sculptural modern data icons.' },
+  { id: 'duotone-poster', name: 'Duotone High-Contrast Poster', desc: 'Striking two-tone color blocking inspired by modern editorial posters, bold typographic blocks, and crisp silhouette icons.' },
+  { id: 'cutaway-diagram', name: 'Cutaway Cross-Section Diagram', desc: 'Detailed exploded or cross-section technical diagram revealing inner layers, labeled callout lines, and clean instructional arrows.' },
+  { id: 'neo-brutalism', name: 'Neo-Brutalism Bold Pop', desc: 'High-energy thick black outlines, hard offset drop shadows, vivid solid color cards, stickers, and punchy modern layout contrast.' },
+  { id: 'japanese-zen-grid', name: 'Japanese Minimalist Zen Grid', desc: 'Ultra-refined airy composition, delicate thin rules, asymmetric balance, muted natural tones, and calm editorial hierarchy.' },
+  { id: 'line-art-monograph', name: 'Line-Art Technical Monograph', desc: 'Crisp monoline vector illustrations, clean blueprint callouts, minimal accent fills, and museum-grade scientific clarity.' },
+  { id: 'vintage-midcentury', name: 'Vintage Mid-Century Poster', desc: '1950s–60s screenprint infographic charm with warm paper grain, bold geometric wedges, retro icons, and balanced color blocks.' },
+  { id: 'holographic-mesh', name: 'Holographic Gradient Mesh', desc: 'Soft iridescent gradient mesh backdrops, crisp white data containers, subtle glass highlights, and sleek modern tech elegance.' },
+  { id: 'faceted-mosaic', name: 'Faceted Geometric Mosaic', desc: 'Contemporary abstract mosaic blocks, sharp angled connectors, harmonious layered planes, and crisp typographic anchors.' },
+  { id: 'editorial-collage', name: 'Editorial Collage & Halftone', desc: 'Curated mixed-media paper collage style combining crisp vector charts, halftone textures, torn-edge frames, and accent tape notes.' },
 ];
 
 export const COLOR_PALETTES = [

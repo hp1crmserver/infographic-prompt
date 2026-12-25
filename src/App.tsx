@@ -25,6 +25,7 @@ import {
   getActiveSocialAccounts,
   normalizeBrandStyle,
   INFOGRAPHIC_CATEGORIES,
+  hasNoPeopleDirective,
 } from './data/presets';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
@@ -132,7 +133,11 @@ function buildSpanishFallbackEngines(
   const styleDesc = brandStyle.visualStyle || 'infografía vectorial moderna y limpia';
   const typoDesc = brandStyle.typography || 'tipografía sans-serif moderna y legible';
   const toneDesc = brandStyle.tone || 'profesional y claro';
+  const noPeople = hasNoPeopleDirective(additionalElements);
   const elementsPart = additionalElements ? ` Incorporando elementos visuales: ${additionalElements}.` : '';
+  const noPeopleClause = noPeople
+    ? ' REGLA ESTRICTA: Sin personas, sin figuras humanas, sin rostros ni personajes; usar únicamente iconos, gráficos, diagramas y objetos abstractos.'
+    : '';
   const signaturePart = brandStyle.signatureText
     ? ` Firma de autor "${brandStyle.signatureText}" con estilo ${brandStyle.signatureFont || 'script limpio'} en la esquina inferior.`
     : '';
@@ -153,7 +158,7 @@ function buildSpanishFallbackEngines(
     slideCtx && slideCtx.totalSlides > 1
       ? `${slideCtx.slideTitle} — ${slideCtx.slideFocus}`
       : topic;
-  const extraContext = `${slideContinuity}${elementsPart}${signaturePart}${socialPart}`;
+  const extraContext = `${slideContinuity}${elementsPart}${noPeopleClause}${signaturePart}${socialPart}`;
 
   return {
     generic: {
@@ -161,8 +166,8 @@ function buildSpanishFallbackEngines(
       parameters: `Relación de aspecto: ${aspectRatio}, Alta Resolución, Composición Vectorial Limpia${slideCtx && slideCtx.totalSlides > 1 ? `, Slide ${slideCtx.slideNumber}/${slideCtx.totalSlides}` : ''}`,
     },
     midjourney: {
-      prompt: `Infografía profesional de alta gama sobre ${subjectText}, estilo visual: ${styleDesc}, paleta de colores: ${palette}, tipografía: ${typoDesc}, maquetación corporativa limpia, visualización de datos en alta resolución${extraContext} --ar ${aspectRatio} --v 6.1 --style raw`,
-      parameters: `--ar ${aspectRatio} --v 6.1 --style raw --stylize 250`,
+      prompt: `Infografía profesional de alta gama sobre ${subjectText}, estilo visual: ${styleDesc}, paleta de colores: ${palette}, tipografía: ${typoDesc}, maquetación corporativa limpia, visualización de datos en alta resolución${extraContext}${noPeople ? ' --no people humans faces characters silhouettes' : ''} --ar ${aspectRatio} --v 6.1 --style raw`,
+      parameters: `--ar ${aspectRatio} --v 6.1 --style raw --stylize 250${noPeople ? ' --no people humans faces' : ''}`,
     },
     dalle3: {
       prompt: `Diseño de infografía vectorial detallado y limpio explicando ${subjectText} en formato ${aspectRatio}. Con estilo ${styleDesc} y esquema de colores [${palette}]. Tipografía clara (${typoDesc}), secciones bien estructuradas, diseño profesional sin texto desordenado.${extraContext}`,
@@ -174,7 +179,7 @@ function buildSpanishFallbackEngines(
     },
     stableDiffusion: {
       prompt: `diseño de infografía, ${subjectText}, ${styleDesc}, paleta de colores ${palette}, ${additionalElements ? `${additionalElements}, ` : ''}arte vectorial, líneas nítidas, presentación profesional, resolución 8k`,
-      negativePrompt: 'borroso, texto distorsionado, ilegible, feo, baja calidad, desordenado, amateur',
+      negativePrompt: `borroso, texto distorsionado, ilegible, feo, baja calidad, desordenado, amateur${noPeople ? ', personas, figuras humanas, rostros, siluetas humanas, personajes, manos' : ''}`,
       parameters: `Relación de aspecto: ${aspectRatio}, Steps: 30, CFG: 7.5, Sampler: DPM++ 2M Karras`,
     },
     imagen3: {
@@ -216,7 +221,11 @@ function buildEnglishEngines(
   const styleDesc = brandStyle.visualStyle || 'Clean modern vector infographic';
   const typoDesc = brandStyle.typography || 'clean modern sans-serif typography';
   const toneDesc = brandStyle.tone || 'professional and clear';
+  const noPeople = hasNoPeopleDirective(additionalElements);
   const elementsPart = additionalElements ? ` Incorporating visual elements: ${additionalElements}.` : '';
+  const noPeopleClause = noPeople
+    ? ' STRICT RULE: No people, no human figures, no faces, no characters; use only icons, charts, diagrams, and abstract objects.'
+    : '';
   const signaturePart = brandStyle.signatureText
     ? ` Author signature "${brandStyle.signatureText}" in ${brandStyle.signatureFont || 'clean script'} at bottom corner.`
     : '';
@@ -233,7 +242,7 @@ function buildEnglishEngines(
     slideCtx && slideCtx.totalSlides > 1
       ? ` Subtle series indicator "Slide ${slideCtx.slideNumber}/${slideCtx.totalSlides}" keeping identical visual identity, grid, and brand styling across the deck.`
       : '';
-  const extraContext = `${slideContinuity}${elementsPart}${signaturePart}${socialPart}`;
+  const extraContext = `${slideContinuity}${elementsPart}${noPeopleClause}${signaturePart}${socialPart}`;
 
   return {
     generic: {
@@ -241,8 +250,8 @@ function buildEnglishEngines(
       parameters: `Aspect Ratio: ${aspectRatio}, High Resolution, Clean Vector Composition${slideCtx && slideCtx.totalSlides > 1 ? `, Slide ${slideCtx.slideNumber}/${slideCtx.totalSlides}` : ''}`,
     },
     midjourney: {
-      prompt: `High-end professional infographic about ${subjectText}, visual style: ${styleDesc}, color palette: ${palette}, typography: ${typoDesc}, clean corporate layout, high resolution data visualization${extraContext} --ar ${aspectRatio} --v 6.1 --style raw`,
-      parameters: `--ar ${aspectRatio} --v 6.1 --style raw --stylize 250`,
+      prompt: `High-end professional infographic about ${subjectText}, visual style: ${styleDesc}, color palette: ${palette}, typography: ${typoDesc}, clean corporate layout, high resolution data visualization${extraContext}${noPeople ? ' --no people humans faces characters silhouettes' : ''} --ar ${aspectRatio} --v 6.1 --style raw`,
+      parameters: `--ar ${aspectRatio} --v 6.1 --style raw --stylize 250${noPeople ? ' --no people humans faces' : ''}`,
     },
     dalle3: {
       prompt: `A detailed, clean vector infographic design explaining ${subjectText} in ${aspectRatio} aspect ratio. Styled as ${styleDesc} with color scheme [${palette}]. Clear typography (${typoDesc}), highly structured sections, professional layout, no messy text.${extraContext}`,
@@ -254,7 +263,7 @@ function buildEnglishEngines(
     },
     stableDiffusion: {
       prompt: `infographic design, ${subjectText}, ${styleDesc}, color palette ${palette}, ${additionalElements ? `${additionalElements}, ` : ''}vector art, crisp lines, professional presentation, 8k resolution`,
-      negativePrompt: 'blurry, distorted text, gibberish, ugly, low quality, messy, amateur',
+      negativePrompt: `blurry, distorted text, gibberish, ugly, low quality, messy, amateur${noPeople ? ', people, humans, human figures, faces, silhouettes, characters, hands' : ''}`,
       parameters: `Aspect Ratio: ${aspectRatio}, Steps: 30, CFG: 7.5, Sampler: DPM++ 2M Karras`,
     },
     imagen3: {
