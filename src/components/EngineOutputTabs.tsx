@@ -97,39 +97,117 @@ export const EngineOutputTabs: React.FC<EngineOutputTabsProps> = ({
     parameters: `Relación de aspecto: ${result.aspectRatio || result.brandStyle.aspectRatio || '16:9'}`,
   };
 
-  const handleCopy = (text: string, key: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 2000);
+  const copyTextToClipboard = async (text: string): Promise<boolean> => {
+    if (!text) return false;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      // Fallback below for restricted iframes or non-secure contexts
+    }
+
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.top = '-9999px';
+      textarea.style.left = '-9999px';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      textarea.setSelectionRange(0, textarea.value.length);
+      const copied = document.execCommand('copy');
+      textarea.remove();
+      return copied;
+    } catch {
+      return false;
+    }
   };
 
-  const handleCopyAll = () => {
+  const buildFullPromptCopyText = (
+    engineId: ImageEngineId,
+    data: { prompt: string; parameters?: string; negativePrompt?: string }
+  ): string => {
+    const prompt = (data.prompt || '').trim();
+    const params = (data.parameters || '').trim();
+    const negative = (data.negativePrompt || '').trim();
+
+    if (engineId === 'midjourney') {
+      let fullPrompt = prompt;
+      if (params) {
+        const flags = params.split(/\s+(?=--)/).map(flag => flag.trim()).filter(Boolean);
+        if (flags.some(f => f.startsWith('--'))) {
+          const missingFlags = flags.filter(flag => {
+            if (!flag.startsWith('--')) return !fullPrompt.includes(flag);
+            const flagName = flag.split(/\s+/)[0];
+            return flagName && !fullPrompt.includes(flagName);
+          });
+          if (missingFlags.length > 0) {
+            fullPrompt = `${fullPrompt} ${missingFlags.join(' ')}`.trim();
+          }
+        } else if (!fullPrompt.includes(params)) {
+          fullPrompt = `${fullPrompt} ${params}`.trim();
+        }
+      }
+      if (negative && !fullPrompt.includes('--no')) {
+        fullPrompt = `${fullPrompt} --no ${negative}`.trim();
+      }
+      return fullPrompt;
+    }
+
+    const parts = [prompt];
+    if (params) parts.push(`Parameters: ${params}`);
+    if (negative) parts.push(`Negative Prompt: ${negative}`);
+    return parts.filter(Boolean).join('\n');
+  };
+
+  const handleCopy = async (text: string, key: string) => {
+    const ok = await copyTextToClipboard(text);
+    if (ok) {
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(prev => (prev === key ? null : prev)), 2000);
+    } else {
+      setCopiedKey(`error-${key}`);
+      setTimeout(() => setCopiedKey(prev => (prev === `error-${key}` ? null : prev)), 2500);
+    }
+  };
+
+  const handleCopyAll = async () => {
+    let textToCopy = '';
     if (slides) {
-      const allSlidesText = slides
+      textToCopy = slides
         .map((s) => {
           const sTitle = currentLang === 'en' && s.translatedTitle ? s.translatedTitle : s.title;
           const sFocus = currentLang === 'en' && s.translatedFocus ? s.translatedFocus : s.focus;
           const sEngines = currentLang === 'en' && s.translatedEngines ? s.translatedEngines : s.engines;
           const data = sEngines[activeEngineMeta.id] || s.engines[activeEngineMeta.id];
           if (!data) return '';
-          return `=== SLIDE ${s.slideNumber}/${slides.length}: ${sTitle} (${activeEngineMeta.name} - ${currentLang.toUpperCase()}) ===\nEnfoque: ${sFocus}\nPrompt: ${data.prompt}\nParameters: ${data.parameters}\n${data.negativePrompt ? `Negative: ${data.negativePrompt}\n` : ''}`;
+          return `=== SLIDE ${s.slideNumber}/${slides.length}: ${sTitle} (${activeEngineMeta.name} - ${currentLang.toUpperCase()}) ===\nEnfoque: ${sFocus}\nPrompt: ${buildFullPromptCopyText(activeEngineMeta.id, data)}`;
         })
         .filter(Boolean)
         .join('\n\n');
-      navigator.clipboard.writeText(allSlidesText);
     } else {
-      const allText = availableEngines
+      textToCopy = availableEngines
         .map((eng) => {
           const data = activeEnginesMap[eng.id] || result.engines[eng.id];
           if (!data) return '';
-          return `=== ${eng.name} (${currentLang.toUpperCase()}) ===\nPrompt: ${data.prompt}\nParameters: ${data.parameters}\n${data.negativePrompt ? `Negative: ${data.negativePrompt}\n` : ''}`;
+          return `=== ${eng.name} (${currentLang.toUpperCase()}) ===\nPrompt: ${buildFullPromptCopyText(eng.id, data)}`;
         })
         .filter(Boolean)
         .join('\n\n');
-      navigator.clipboard.writeText(allText);
     }
-    setCopiedKey('all');
-    setTimeout(() => setCopiedKey(null), 2000);
+    const ok = await copyTextToClipboard(textToCopy);
+    if (ok) {
+      setCopiedKey('all');
+      setTimeout(() => setCopiedKey(prev => (prev === 'all' ? null : prev)), 2000);
+    } else {
+      setCopiedKey('error-all');
+      setTimeout(() => setCopiedKey(prev => (prev === 'error-all' ? null : prev)), 2500);
+    }
   };
 
   const handleExportJson = () => {
@@ -430,17 +508,37 @@ ${bodyContent}`;
           </div>
 
           <button
-            onClick={() => handleCopy(currentEngineData.prompt + (activeEngineMeta.id === 'midjourney' && currentEngineData.parameters && !currentEngineData.prompt.includes('--ar') ? ` ${currentEngineData.parameters}` : ''), `${activeEngineMeta.id}-${safeSlideIdx}`)}
-            className="flex items-center justify-center space-x-1.5 px-4 py-2 rounded-xl text-white text-xs font-semibold shadow-md transition-all shrink-0 cursor-pointer hover:brightness-110"
-            style={{ backgroundColor: appColors.primary }}
+            type="button"
+            onClick={() =>
+              handleCopy(
+                buildFullPromptCopyText(activeEngineMeta.id, currentEngineData),
+                `${activeEngineMeta.id}-${safeSlideIdx}`
+              )
+            }
+            className={`flex items-center justify-center space-x-1.5 px-4 py-2 rounded-xl text-white text-xs font-semibold shadow-md transition-all shrink-0 cursor-pointer hover:brightness-110 ${
+              copiedKey === `${activeEngineMeta.id}-${safeSlideIdx}`
+                ? 'bg-emerald-600'
+                : copiedKey === `error-${activeEngineMeta.id}-${safeSlideIdx}`
+                  ? 'bg-rose-600'
+                  : ''
+            }`}
+            style={
+              copiedKey === `${activeEngineMeta.id}-${safeSlideIdx}` ||
+              copiedKey === `error-${activeEngineMeta.id}-${safeSlideIdx}`
+                ? undefined
+                : { backgroundColor: appColors.primary }
+            }
+            title="Copiar el prompt completo (incluyendo parámetros y negative prompt si aplica)"
           >
             {copiedKey === `${activeEngineMeta.id}-${safeSlideIdx}` ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
             <span>
               {copiedKey === `${activeEngineMeta.id}-${safeSlideIdx}`
                 ? '¡Copiado!'
-                : currentSlide
-                  ? `Copy Slide ${currentSlide.slideNumber}`
-                  : 'Copy Prompt'}
+                : copiedKey === `error-${activeEngineMeta.id}-${safeSlideIdx}`
+                  ? 'Error al copiar'
+                  : currentSlide
+                    ? `Copy Slide ${currentSlide.slideNumber}`
+                    : 'Copy Prompt'}
             </span>
           </button>
         </div>
@@ -454,7 +552,7 @@ ${bodyContent}`;
             <span className="text-[10px] opacity-60 font-mono">{currentEngineData.prompt.length} characters</span>
           </label>
           <div
-            className={`p-4 rounded-xl font-mono text-xs leading-relaxed border select-all ${
+            className={`p-4 rounded-xl font-mono text-xs leading-relaxed border select-all whitespace-pre-wrap break-words ${
               darkMode ? 'bg-slate-950/80 border-slate-800 text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-800'
             }`}
           >
@@ -546,7 +644,7 @@ ${bodyContent}`;
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleCopy(sData.prompt, copyId);
+                          handleCopy(buildFullPromptCopyText(activeEngineMeta.id, sData), copyId);
                         }}
                         className={`p-1.5 rounded-lg border shrink-0 transition-colors cursor-pointer ${
                           copiedKey === copyId
